@@ -19,6 +19,7 @@ import { ShabbatClosed } from './pages/shabbat-closed';
           <a routerLink="/articles" routerLinkActive="current" ariaCurrentWhenActive="page">Articles</a>
           <a routerLink="/paracha" routerLinkActive="current" ariaCurrentWhenActive="page">Paracha</a>
           <a routerLink="/fetes" routerLinkActive="current" ariaCurrentWhenActive="page">Fêtes</a>
+          <a routerLink="/glossaire" routerLinkActive="current" ariaCurrentWhenActive="page">Glossaire</a>
           <a href="/rss.xml">RSS</a>
         </nav>
       </header>

@@ -7,6 +7,8 @@ import com.chemindeguer.backend.common.Excerpts;
 import com.chemindeguer.backend.fete.FeteRepository;
 import com.chemindeguer.backend.fete.FeteSection;
 import com.chemindeguer.backend.fete.FeteSummary;
+import com.chemindeguer.backend.glossaire.GlossaireRepository;
+import com.chemindeguer.backend.glossaire.TermeGlossaire;
 import com.chemindeguer.backend.parasha.Aliyah;
 import com.chemindeguer.backend.parasha.ParashaRepository;
 import com.chemindeguer.backend.parasha.ParashaSummary;
@@ -41,17 +43,19 @@ public class SeoPageService {
     private final ArticleRepository articles;
     private final ParashaRepository parashot;
     private final FeteRepository fetes;
+    private final GlossaireRepository glossaire;
     private final CalendarService calendar;
     private final ShellProvider shell;
     private final MarkdownRenderer markdown;
     private final JsonMapper json;
     private final SiteProperties site;
 
-    public SeoPageService(ArticleRepository articles, ParashaRepository parashot, FeteRepository fetes, CalendarService calendar, ShellProvider shell,
-                          MarkdownRenderer markdown, JsonMapper json, SiteProperties site) {
+    public SeoPageService(ArticleRepository articles, ParashaRepository parashot, FeteRepository fetes, GlossaireRepository glossaire,
+                          CalendarService calendar, ShellProvider shell, MarkdownRenderer markdown, JsonMapper json, SiteProperties site) {
         this.articles = articles;
         this.parashot = parashot;
         this.fetes = fetes;
+        this.glossaire = glossaire;
         this.calendar = calendar;
         this.shell = shell;
         this.markdown = markdown;
@@ -71,6 +75,7 @@ public class SeoPageService {
         if (seg.length == 1 && seg[0].equals("articles")) return articleList(base);
         if (seg.length == 1 && seg[0].equals("paracha")) return parashaList(base);
         if (seg.length == 1 && seg[0].equals("fetes")) return feteList(base);
+        if (seg.length == 1 && seg[0].equals("glossaire")) return glossaryList(base);
         if (seg.length == 2 && KEY.matcher(seg[1]).matches()) {
             if (seg[0].equals("articles")) return article(base, seg[1]);
             if (seg[0].equals("paracha")) return parasha(base, seg[1]);
@@ -312,6 +317,22 @@ public class SeoPageService {
             i++;
         }
         body.append("</article>");
+        return SeoPage.ok(compose(base, h, body.toString()));
+    }
+
+    private SeoPage glossaryList(String base) {
+        List<TermeGlossaire> all = glossaire.findAllByOrderByTermeAsc();
+        Head h = new Head("Glossaire · Chemin de Guer", "Lexique des termes hébreux et techniques du judaïsme utilisés dans le journal.", "/glossaire");
+        h.ogType = "website";
+        h.jsonLd.add(graph(websiteNode(), personNode(), collectionPage("Glossaire", h.description, "/glossaire"),
+                breadcrumb(List.of(crumb("Accueil", "/"), crumb("Glossaire", "/glossaire")))));
+        StringBuilder body = new StringBuilder("<h1>Glossaire</h1><dl>");
+        for (TermeGlossaire t : all) {
+            body.append("<dt id=\"").append(esc(t.getSlug())).append("\">").append(esc(t.getTerme()));
+            if (t.getTermeHebreu() != null) body.append(" <span lang=\"he\" dir=\"rtl\">").append(esc(t.getTermeHebreu())).append("</span>");
+            body.append("</dt><dd>").append(markdown.toHtml(t.getDefinition())).append("</dd>");
+        }
+        body.append("</dl>");
         return SeoPage.ok(compose(base, h, body.toString()));
     }
 
