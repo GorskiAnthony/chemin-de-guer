@@ -65,6 +65,10 @@ export interface Fete {
 export interface FeteInput { name: string; hebrewName: string; intro: string; sections: FeteSection[]; statut: Statut; publishedAt: string | null; confirmRedate: boolean; }
 export interface FeteCatalogEntry { name: string; hebrew: string; category: string; position: number; }
 
+export type StatutEtape = 'TERMINEE' | 'EN_COURS' | 'A_VENIR';
+export interface Etape { id: number; titre: string; description: string | null; statut: StatutEtape; position: number; }
+export interface EtapeInput { titre: string; description: string; statut: StatutEtape; position: number | null; }
+
 export interface CalendarData {
   hebrewDate: string | null;
   hebrewDateHe: string | null;
@@ -104,6 +108,7 @@ export class Api {
   publicFete(slug: string) { return this.http.get<Fete>(`/api/public/fetes/${slug}`); }
   feteCatalog() { return this.http.get<FeteCatalogEntry[]>('/api/public/fetes/catalog'); }
   parashaCatalog() { return this.http.get<CatalogEntry[]>('/api/public/parashot/catalog'); }
+  publicEtapes() { return this.http.get<Etape[]>('/api/public/parcours'); }
 
   // Auth
   login(email: string, password: string) { return this.http.post<void>('/api/auth/login', { email, password }); }
@@ -132,6 +137,10 @@ export class Api {
   createFete(f: FeteInput) { return this.http.post<Fete>('/api/fetes', f); }
   updateFete(id: number, f: FeteInput) { return this.http.put<Fete>(`/api/fetes/${id}`, f); }
   deleteFete(id: number) { return this.http.delete<void>(`/api/fetes/${id}`); }
+  adminEtapes() { return this.http.get<Etape[]>('/api/parcours'); }
+  createEtape(e: EtapeInput) { return this.http.post<Etape>('/api/parcours', e); }
+  updateEtape(id: number, e: EtapeInput) { return this.http.put<Etape>(`/api/parcours/${id}`, e); }
+  deleteEtape(id: number) { return this.http.delete<void>(`/api/parcours/${id}`); }
   adminComments() { return this.http.get<Comment[]>('/api/comments'); }
   approveComment(id: number) { return this.http.post<void>(`/api/comments/${id}/approve`, {}); }
   deleteComment(id: number) { return this.http.delete<void>(`/api/comments/${id}`); }
