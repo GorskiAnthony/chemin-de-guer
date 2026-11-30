@@ -1,6 +1,5 @@
 package com.chemindeguer.backend.calendar;
 
-import com.chemindeguer.backend.article.StatutArticle;
 import com.chemindeguer.backend.calendar.CalendarResponse.Holiday;
 import com.chemindeguer.backend.calendar.CalendarResponse.ParashaInfo;
 import com.chemindeguer.backend.common.Slugs;
@@ -83,12 +82,12 @@ public class CalendarService {
         ParashaInfo p = d.parasha();
         ParashaInfo parasha = p;
         if (p != null) {
-            String summary = parashaRepository.existsBySlugAndStatut(p.slug(), StatutArticle.PUBLISHED) ? p.slug() : null;
+            String summary = parashaRepository.existsPublishedBySlug(p.slug()) ? p.slug() : null;
             parasha = new ParashaInfo(p.name(), p.slug(), p.hebrew(), p.torah(), p.haftarah(), summary);
         }
         List<Holiday> holidays = d.holidays().stream()
                 .map(h -> new Holiday(h.date(), h.title(), h.hebrew(),
-                        h.feteSlug() != null && feteRepository.existsBySlugAndStatut(h.feteSlug(), StatutArticle.PUBLISHED) ? h.feteSlug() : null))
+                        h.feteSlug() != null && feteRepository.existsPublishedBySlug(h.feteSlug()) ? h.feteSlug() : null))
                 .toList();
         return new CalendarResponse(d.hebrewDate(), d.hebrewDateHe(), parasha, d.candleLighting(), d.havdalah(), d.city(), holidays);
     }
