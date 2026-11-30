@@ -23,7 +23,7 @@ export interface Article {
   commentsOpen: boolean;
 }
 
-export interface ArticleInput { title: string; slug: string; description: string; content: string; statut: Statut; publishedAt: string | null; serie: string; ordreSerie: number | null; tagIds: number[]; commentsOpen: boolean; }
+export interface ArticleInput { title: string; slug: string; description: string; content: string; statut: Statut; publishedAt: string | null; confirmRedate: boolean; serie: string; ordreSerie: number | null; tagIds: number[]; commentsOpen: boolean; }
 export interface Settings { commentsEnabled: boolean; }
 
 export interface Comment {
@@ -51,7 +51,7 @@ export interface Parasha {
   intro: string | null; aliyot: Aliyah[] | null; statut: Statut; createdAt: string; updatedAt: string;
   publishedAt: string | null;
 }
-export interface ParashaInput { name: string; hebrewName: string; intro: string; aliyot: Aliyah[]; statut: Statut; publishedAt: string | null; }
+export interface ParashaInput { name: string; hebrewName: string; intro: string; aliyot: Aliyah[]; statut: Statut; publishedAt: string | null; confirmRedate: boolean; }
 export interface CatalogEntry { name: string; hebrew: string; book: string; position: number; }
 
 export interface FeteSection { label: string | null; content: string | null; }
@@ -62,7 +62,7 @@ export interface Fete {
   /** Prochaine occurrence de la fête (AAAA-MM-JJ), calculée à partir du calendrier hébraïque. */
   nextDate: string | null;
 }
-export interface FeteInput { name: string; hebrewName: string; intro: string; sections: FeteSection[]; statut: Statut; publishedAt: string | null; }
+export interface FeteInput { name: string; hebrewName: string; intro: string; sections: FeteSection[]; statut: Statut; publishedAt: string | null; confirmRedate: boolean; }
 export interface FeteCatalogEntry { name: string; hebrew: string; category: string; position: number; }
 
 export interface CalendarData {
