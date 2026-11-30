@@ -1,7 +1,6 @@
 package com.chemindeguer.backend.seo;
 
 import com.chemindeguer.backend.article.ArticleRepository;
-import com.chemindeguer.backend.article.StatutArticle;
 import com.chemindeguer.backend.fete.FeteRepository;
 import com.chemindeguer.backend.parasha.ParashaRepository;
 import com.chemindeguer.backend.tag.Tag;
@@ -48,7 +47,7 @@ public class OgImageController {
     @Transactional(readOnly = true)
     public ResponseEntity<byte[]> parasha(@PathVariable String file) {
         String slug = stripPng(file);
-        var found = parashot.findBySlugAndStatut(slug, StatutArticle.PUBLISHED);
+        var found = parashot.findPublishedBySlug(slug);
         if (found.isEmpty()) return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
         var p = found.get();
         return png(images.render("p:" + slug + ":" + p.getUpdatedAt().toEpochMilli(), "Résumé de paracha · " + p.getBook(),
@@ -59,7 +58,7 @@ public class OgImageController {
     @Transactional(readOnly = true)
     public ResponseEntity<byte[]> fete(@PathVariable String file) {
         String slug = stripPng(file);
-        var found = fetes.findBySlugAndStatut(slug, StatutArticle.PUBLISHED);
+        var found = fetes.findPublishedBySlug(slug);
         if (found.isEmpty()) return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
         var f = found.get();
         return png(images.render("f:" + slug + ":" + f.getUpdatedAt().toEpochMilli(), "Fête · " + f.getCategory(), f.getName(), f.getHebrewName()));

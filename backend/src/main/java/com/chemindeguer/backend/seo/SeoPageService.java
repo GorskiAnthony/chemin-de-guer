@@ -2,7 +2,6 @@ package com.chemindeguer.backend.seo;
 
 import com.chemindeguer.backend.article.Article;
 import com.chemindeguer.backend.article.ArticleRepository;
-import com.chemindeguer.backend.article.StatutArticle;
 import com.chemindeguer.backend.calendar.CalendarService;
 import com.chemindeguer.backend.common.Excerpts;
 import com.chemindeguer.backend.fete.FeteRepository;
@@ -89,7 +88,7 @@ public class SeoPageService {
         h.jsonLd.add(graph(websiteNode(), personNode(), blogNode(), breadcrumb(List.of(crumb("Accueil", "/")))));
         StringBuilder body = new StringBuilder("<h1>").append(esc(site.name())).append("</h1><p>").append(esc(site.description())).append("</p>");
         body.append("<h2>Derniers articles</h2>").append(articleLinks(latest));
-        List<ParashaSummary> studies = parashot.findAllByStatutOrderByPositionAsc(StatutArticle.PUBLISHED).stream()
+        List<ParashaSummary> studies = parashot.findAllPublished().stream()
                 .sorted(Comparator.comparing(ParashaSummary::getUpdatedAt).reversed()).limit(6).toList();
         if (!studies.isEmpty()) {
             body.append("<h2>Dernières paracha étudiées</h2><ul>");
@@ -98,7 +97,7 @@ public class SeoPageService {
             }
             body.append("</ul>");
         }
-        List<FeteSummary> feast = fetes.findAllByStatutOrderByPositionAscNameAsc(StatutArticle.PUBLISHED).stream()
+        List<FeteSummary> feast = fetes.findAllPublished().stream()
                 .sorted(Comparator.comparing(FeteSummary::getUpdatedAt).reversed()).limit(6).toList();
         if (!feast.isEmpty()) {
             body.append("<h2>Dernières fêtes étudiées</h2><ul>");
@@ -173,7 +172,7 @@ public class SeoPageService {
     }
 
     private SeoPage parashaList(String base) {
-        List<ParashaSummary> all = parashot.findAllByStatutOrderByPositionAsc(StatutArticle.PUBLISHED);
+        List<ParashaSummary> all = parashot.findAllPublished();
         Head h = new Head("Paracha · Chemin de Guer", "Mes résumés de la paracha de la semaine, montée par montée, de Berechit à Devarim.", "/paracha");
         h.ogType = "website";
         h.jsonLd.add(graph(websiteNode(), personNode(), collectionPage("Paracha", h.description, "/paracha"),
@@ -195,7 +194,7 @@ public class SeoPageService {
     }
 
     private SeoPage parasha(String base, String slug) {
-        Optional<ParashaSummary> found = parashot.findBySlugAndStatut(slug, StatutArticle.PUBLISHED);
+        Optional<ParashaSummary> found = parashot.findPublishedBySlug(slug);
         if (found.isEmpty()) return notFound(base);
         ParashaSummary p = found.get();
         String path = "/paracha/" + p.getSlug();
@@ -207,7 +206,7 @@ public class SeoPageService {
         h.image = "/og/paracha/" + p.getSlug() + ".png";
         h.imageAlt = "Paracha " + p.getName() + " · " + site.name();
         h.modified = p.getUpdatedAt();
-        h.published = p.getCreatedAt();
+        h.published = p.getPublishedAt();
         h.tags = List.of("Paracha", p.getBook());
 
         Map<String, Object> article = new LinkedHashMap<>();
@@ -217,7 +216,7 @@ public class SeoPageService {
         article.put("description", description);
         article.put("url", site.url(path));
         article.put("mainEntityOfPage", Map.of("@type", "WebPage", "@id", site.url(path)));
-        article.put("datePublished", iso(p.getCreatedAt()));
+        article.put("datePublished", iso(p.getPublishedAt()));
         article.put("dateModified", iso(p.getUpdatedAt()));
         article.put("inLanguage", "fr-FR");
         article.put("about", p.getName() + (p.getHebrewName() != null ? " (" + p.getHebrewName() + ")" : ""));
@@ -230,7 +229,7 @@ public class SeoPageService {
 
         StringBuilder body = new StringBuilder("<article><h1>Paracha ").append(esc(p.getName()));
         if (p.getHebrewName() != null) body.append(" <span lang=\"he\" dir=\"rtl\">").append(esc(p.getHebrewName())).append("</span>");
-        body.append("</h1><p>").append(esc(p.getBook())).append("</p>").append(writtenOn(p.getCreatedAt(), p.getUpdatedAt()))
+        body.append("</h1><p>").append(esc(p.getBook())).append("</p>").append(writtenOn(p.getPublishedAt(), p.getUpdatedAt()))
                 .append(markdown.toHtml(p.getIntro()));
         int i = 1;
         for (Aliyah a : p.getAliyot()) {
@@ -244,7 +243,7 @@ public class SeoPageService {
 
 
     private SeoPage feteList(String base) {
-        List<FeteSummary> all = fetes.findAllByStatutOrderByPositionAscNameAsc(StatutArticle.PUBLISHED);
+        List<FeteSummary> all = fetes.findAllPublished();
         Head h = new Head("Fêtes · Chemin de Guer", "Mes résumés des fêtes juives : histoire, coutumes, prières et ce que j'en ai appris.", "/fetes");
         h.ogType = "website";
         h.jsonLd.add(graph(websiteNode(), personNode(), collectionPage("Fêtes", h.description, "/fetes"),
@@ -266,7 +265,7 @@ public class SeoPageService {
     }
 
     private SeoPage fete(String base, String slug) {
-        Optional<FeteSummary> found = fetes.findBySlugAndStatut(slug, StatutArticle.PUBLISHED);
+        Optional<FeteSummary> found = fetes.findPublishedBySlug(slug);
         if (found.isEmpty()) return notFound(base);
         FeteSummary f = found.get();
         String path = "/fetes/" + f.getSlug();
@@ -279,7 +278,7 @@ public class SeoPageService {
         h.image = "/og/fetes/" + f.getSlug() + ".png";
         h.imageAlt = f.getName() + " · " + site.name();
         h.modified = f.getUpdatedAt();
-        h.published = f.getCreatedAt();
+        h.published = f.getPublishedAt();
         h.tags = List.of("Fêtes", f.getCategory());
 
         Map<String, Object> article = new LinkedHashMap<>();
@@ -289,7 +288,7 @@ public class SeoPageService {
         article.put("description", description);
         article.put("url", site.url(path));
         article.put("mainEntityOfPage", Map.of("@type", "WebPage", "@id", site.url(path)));
-        article.put("datePublished", iso(f.getCreatedAt()));
+        article.put("datePublished", iso(f.getPublishedAt()));
         article.put("dateModified", iso(f.getUpdatedAt()));
         article.put("inLanguage", "fr-FR");
         article.put("about", f.getName() + (f.getHebrewName() != null ? " (" + f.getHebrewName() + ")" : ""));
@@ -303,7 +302,7 @@ public class SeoPageService {
         StringBuilder body = new StringBuilder("<article><h1>").append(esc(f.getName()));
         if (f.getHebrewName() != null) body.append(" <span lang=\"he\" dir=\"rtl\">").append(esc(f.getHebrewName())).append("</span>");
         body.append("</h1><p>").append(esc(f.getCategory())).append("</p>");
-        body.append(writtenOn(f.getCreatedAt(), f.getUpdatedAt()));
+        body.append(writtenOn(f.getPublishedAt(), f.getUpdatedAt()));
         if (next != null) body.append("<p>Prochaine date : <time datetime=\"").append(next).append("\">").append(FETE_DATE.format(next)).append("</time></p>");
         body.append(markdown.toHtml(f.getIntro()));
         int i = 1;
@@ -316,11 +315,11 @@ public class SeoPageService {
         return SeoPage.ok(compose(base, h, body.toString()));
     }
 
-    /** « Rédigé le … » et, si la fiche a vraiment été retravaillée plus tard, « Mis à jour le … ». */
-    private static String writtenOn(Instant created, Instant updated) {
-        if (created == null) return "";
-        StringBuilder s = new StringBuilder("<p>Rédigé le <time datetime=\"").append(iso(created)).append("\">").append(FR_DATE.format(created)).append("</time>");
-        if (updated != null && Duration.between(created, updated).toDays() >= 1) {
+    /** « Publié le … » et, si la fiche a vraiment été retravaillée plus tard, « Mis à jour le … ». */
+    private static String writtenOn(Instant published, Instant updated) {
+        if (published == null) return "";
+        StringBuilder s = new StringBuilder("<p>Publié le <time datetime=\"").append(iso(published)).append("\">").append(FR_DATE.format(published)).append("</time>");
+        if (updated != null && Duration.between(published, updated).toDays() >= 1) {
             s.append(" · Mis à jour le <time datetime=\"").append(iso(updated)).append("\">").append(FR_DATE.format(updated)).append("</time>");
         }
         return s.append("</p>").toString();
