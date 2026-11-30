@@ -9,7 +9,7 @@ import java.util.List;
 
 public record ArticleResponse(Long id, String slug, String title, String content, String excerpt, String description,
                               String authorEmail, StatutArticle statut, Instant createdAt, Instant updatedAt,
-                              Instant publishedAt, List<TagRef> tags, boolean commentsOpen) {
+                              Instant publishedAt, String serie, Integer ordreSerie, List<TagRef> tags, boolean commentsOpen) {
 
     public record TagRef(Long id, String name, String slug) {
     }
@@ -22,23 +22,23 @@ public record ArticleResponse(Long id, String slug, String title, String content
                 .map(t -> new TagRef(t.getId(), t.getName(), t.getSlug()))
                 .toList();
         return new ArticleResponse(a.getId(), a.getSlug(), a.getTitle(), a.getContent(), summaryText(a), a.getDescription(),
-                a.getAuthor().getEmail(), a.getStatut(), a.getCreatedAt(), a.getUpdatedAt(), a.getPublishedAt(), tags,
-                a.commentsAllowed());
+                a.getAuthor().getEmail(), a.getStatut(), a.getCreatedAt(), a.getUpdatedAt(), a.getPublishedAt(),
+                a.getSerie(), a.getOrdreSerie(), tags, a.commentsAllowed());
     }
 
     /** Version liste publique : pas de contenu complet ni d'email d'auteur. */
     public ArticleResponse summary() {
-        return new ArticleResponse(id, slug, title, null, excerpt, description, null, statut, createdAt, updatedAt, publishedAt, tags, commentsOpen);
+        return new ArticleResponse(id, slug, title, null, excerpt, description, null, statut, createdAt, updatedAt, publishedAt, serie, ordreSerie, tags, commentsOpen);
     }
 
     /** Version publique complète : sans email d'auteur. */
     public ArticleResponse publicView() {
-        return new ArticleResponse(id, slug, title, content, excerpt, description, null, statut, createdAt, updatedAt, publishedAt, tags, commentsOpen);
+        return new ArticleResponse(id, slug, title, content, excerpt, description, null, statut, createdAt, updatedAt, publishedAt, serie, ordreSerie, tags, commentsOpen);
     }
 
     /** Côté public : commentaires ouverts seulement si l'interrupteur général ET celui de l'article le sont. */
     public ArticleResponse withCommentsOpen(boolean open) {
-        return new ArticleResponse(id, slug, title, content, excerpt, description, authorEmail, statut, createdAt, updatedAt, publishedAt, tags, open);
+        return new ArticleResponse(id, slug, title, content, excerpt, description, authorEmail, statut, createdAt, updatedAt, publishedAt, serie, ordreSerie, tags, open);
     }
 
     /** La description rédigée par l'auteur, sinon le premier vrai paragraphe du texte. */

@@ -15,6 +15,8 @@ public record ArticleRequest(
         StatutArticle statut,
         /** Date de parution souhaitée (programmation). Ignorée si l'article est déjà paru. */
         Instant publishedAt,
+        @Size(max = 100) String serie,
+        Integer ordreSerie,
         List<Long> tagIds,
         Boolean commentsOpen) {
 }
