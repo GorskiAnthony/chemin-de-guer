@@ -17,11 +17,13 @@ export interface Article {
   createdAt: string;
   updatedAt: string;
   publishedAt: string | null;
+  serie: string | null;
+  ordreSerie: number | null;
   tags: TagRef[];
   commentsOpen: boolean;
 }
 
-export interface ArticleInput { title: string; slug: string; description: string; content: string; statut: Statut; publishedAt: string | null; tagIds: number[]; commentsOpen: boolean; }
+export interface ArticleInput { title: string; slug: string; description: string; content: string; statut: Statut; publishedAt: string | null; serie: string; ordreSerie: number | null; tagIds: number[]; commentsOpen: boolean; }
 export interface Settings { commentsEnabled: boolean; }
 
 export interface Comment {
@@ -87,6 +89,7 @@ export class Api {
   /** `key` : slug ou, pour les anciens liens, identifiant numérique. */
   publicArticle(key: string) { return this.http.get<Article>(`/api/public/articles/${encodeURIComponent(key)}`); }
   related(id: number) { return this.http.get<Article[]>(`/api/public/articles/${id}/related`); }
+  serie(id: number) { return this.http.get<Article[]>(`/api/public/articles/${id}/serie`); }
   publicTags() { return this.http.get<TagRef[]>('/api/public/tags'); }
   comments(articleId: number) { return this.http.get<Comment[]>(`/api/public/articles/${articleId}/comments`); }
   postComment(articleId: number, body: { authorName: string; content: string; website: string }) {
