@@ -177,7 +177,7 @@ import { Api, Article, CalendarData, Etape, Fete, Parasha } from '../core/api';
     .parcours { margin-bottom: 48px; }
     .parcours .head { text-align: center; border-bottom: none; display: block; margin-bottom: 36px; }
     .parcours .head h2 { font-size: clamp(1.6rem, 4vw, 2.1rem); }
-    .timeline { list-style: none; margin: 0; padding: 48px 20px 8px; display: flex; overflow-x: auto; }
+    .timeline { list-style: none; margin: 0; padding: 132px 20px 8px; display: flex; overflow-x: auto; }
     .step { position: relative; flex: 1 0 128px; min-width: 110px; display: flex; flex-direction: column; align-items: center; text-align: center; }
     .step:not(:last-child)::after { content: ''; position: absolute; top: 15px; left: 50%; width: 100%; height: 2px; background: var(--border-strong); }
     .step.done:not(:last-child)::after { background: var(--gold); }
@@ -194,7 +194,7 @@ import { Api, Article, CalendarData, Etape, Fete, Parasha } from '../core/api';
       width: 220px; max-width: 72vw; background: var(--panel); color: #f3efe2; border-radius: 10px; padding: 12px 14px; box-shadow: 0 10px 24px rgba(0,0,0,.2); }
     .bubble::after { content: ''; position: absolute; top: 100%; left: 50%; transform: translateX(-50%); border: 7px solid transparent; border-top-color: var(--panel); }
     .bubble-label { margin: 0 0 4px; font: 600 .66rem var(--mono); letter-spacing: .07em; text-transform: uppercase; color: var(--panel-gold); }
-    .bubble-text { margin: 0; font-size: .86rem; line-height: 1.4; }
+    .bubble-text { margin: 0; font-size: .86rem; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
     @keyframes pulse { 50% { box-shadow: 0 0 0 9px color-mix(in srgb, var(--blue-strong) 10%, transparent); } }
 
     .week { display: grid; grid-template-columns: 1fr 1.25fr; gap: 20px; margin-bottom: 44px; }
