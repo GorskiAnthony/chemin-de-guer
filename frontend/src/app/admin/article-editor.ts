@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Api, Statut, TagRef } from '../core/api';
@@ -6,7 +7,7 @@ import { renderMarkdown } from '../core/markdown';
 
 @Component({
   selector: 'app-article-editor',
-  imports: [RouterLink],
+  imports: [RouterLink, DatePipe],
   template: `
     <a routerLink="/admin">← Retour</a>
     <h1>{{ id() ? "Modifier l'article" : 'Nouvel article' }}</h1>
@@ -25,7 +26,7 @@ import { renderMarkdown } from '../core/markdown';
       <p class="hint" [class.warn]="description().length > 160">{{ description().length }} caractères. Google en affiche environ 160 ; au-delà, la fin est coupée.</p>
 
       <label for="s">Statut</label>
-      <select id="s" [value]="statut()" (change)="statut.set($any($event.target).value)">
+      <select id="s" [value]="statut()" (change)="onStatutChange($any($event.target).value)">
         <option value="DRAFT">Brouillon</option>
         <option value="PUBLISHED">Publié</option>
         <option value="ARCHIVED">Archivé</option>
@@ -37,9 +38,9 @@ import { renderMarkdown } from '../core/markdown';
                (input)="publishedAt.set($any($event.target).value)">
         <p class="hint">
           @if (publishedLocked()) {
-            Déjà parue : cette date ne peut plus changer.
+            Déjà parue le {{ publishedAtLoaded() | date: 'd MMM y, HH:mm' : undefined : 'fr' }} : cette date ne peut plus changer.
           } @else {
-            Laissez vide pour publier immédiatement à l'enregistrement, ou choisissez une date future pour programmer la parution.
+            Cette date devient définitive une fois passée. Gardez la date du jour pour publier tout de suite, ou avancez-la pour programmer la parution.
           }
         </p>
       }
@@ -103,7 +104,7 @@ export class ArticleEditor {
   protected readonly content = signal('');
   protected readonly statut = signal<Statut>('DRAFT');
   protected readonly publishedAt = signal('');
-  private readonly publishedAtLoaded = signal<string | null>(null);
+  protected readonly publishedAtLoaded = signal<string | null>(null);
   protected readonly publishedLocked = computed(() => {
     const p = this.publishedAtLoaded();
     return !!p && new Date(p).getTime() <= Date.now();
@@ -139,6 +140,14 @@ export class ArticleEditor {
 
   protected toggle(id: number) {
     this.tagIds.update((ids) => (ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id]));
+  }
+
+  /** En passant en publié, affiche tout de suite une date concrète (maintenant) plutôt qu'un champ vide ambigu. */
+  protected onStatutChange(value: Statut) {
+    this.statut.set(value);
+    if (value === 'PUBLISHED' && !this.publishedAt()) {
+      this.publishedAt.set(toLocalInput(new Date().toISOString()));
+    }
   }
 
   protected setOrdreSerie(value: string) {
