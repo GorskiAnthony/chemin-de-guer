@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Aliyah, Api, CatalogEntry, Statut } from '../core/api';
@@ -7,7 +8,7 @@ const DEFAULT_LABELS = ['1re montée', '2e montée', '3e montée', '4e montée',
 
 @Component({
   selector: 'app-parasha-editor',
-  imports: [RouterLink],
+  imports: [RouterLink, DatePipe],
   template: `
     <a routerLink="/admin">← Retour</a>
     <h1>{{ id() ? 'Modifier la paracha' : 'Nouvelle paracha' }}</h1>
@@ -25,7 +26,7 @@ const DEFAULT_LABELS = ['1re montée', '2e montée', '3e montée', '4e montée',
       </div>
 
       <label for="s">Statut</label>
-      <select id="s" [value]="statut()" (change)="statut.set($any($event.target).value)">
+      <select id="s" [value]="statut()" (change)="onStatutChange($any($event.target).value)">
         <option value="DRAFT">Brouillon</option>
         <option value="PUBLISHED">Publié</option>
       </select>
@@ -36,9 +37,9 @@ const DEFAULT_LABELS = ['1re montée', '2e montée', '3e montée', '4e montée',
                (input)="publishedAt.set($any($event.target).value)">
         <p class="hint">
           @if (publishedLocked()) {
-            Déjà parue : cette date ne peut plus changer.
+            Déjà parue le {{ publishedAtLoaded() | date: 'd MMM y, HH:mm' : undefined : 'fr' }} : cette date ne peut plus changer.
           } @else {
-            Laissez vide pour publier immédiatement à l'enregistrement, ou choisissez une date future pour programmer la parution.
+            Cette date devient définitive une fois passée. Gardez la date du jour pour publier tout de suite, ou avancez-la pour programmer la parution.
           }
         </p>
       }
@@ -84,7 +85,7 @@ export class ParashaEditor {
   protected readonly intro = signal('');
   protected readonly statut = signal<Statut>('DRAFT');
   protected readonly publishedAt = signal('');
-  private readonly publishedAtLoaded = signal<string | null>(null);
+  protected readonly publishedAtLoaded = signal<string | null>(null);
   protected readonly publishedLocked = computed(() => {
     const p = this.publishedAtLoaded();
     return !!p && new Date(p).getTime() <= Date.now();
@@ -127,6 +128,14 @@ export class ParashaEditor {
 
   /** Compare sans tenir compte de la casse, des espaces ni du type d'apostrophe. */
   private norm(s: string) { return s.trim().toLowerCase().replace(/[\u2018\u2019']/g, ''); }
+
+  /** En passant en publi\u00e9, affiche tout de suite une date concr\u00e8te (maintenant) plut\u00f4t qu'un champ vide ambigu. */
+  protected onStatutChange(value: Statut) {
+    this.statut.set(value);
+    if (value === 'PUBLISHED' && !this.publishedAt()) {
+      this.publishedAt.set(toLocalInput(new Date().toISOString()));
+    }
+  }
 
   protected prefill() {
     this.aliyot.update((current) => [...current, ...DEFAULT_LABELS.slice(current.length).map((label) => ({ label, content: '' }))]);
