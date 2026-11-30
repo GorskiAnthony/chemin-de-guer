@@ -11,7 +11,9 @@ import { ShabbatStatus } from '../core/api';
         <div class="flame"></div>
         <p class="he">שבת שלום</p>
         <h1>Site fermé pour Shabbat</h1>
-        <p>Chemin de Guer fait une pause. Le site rouvrira à la sortie de Shabbat
+        <p>Le Shabbat est le jour de repos hebdomadaire du judaïsme : du vendredi soir au samedi soir, on s'éloigne
+          des écrans pour se consacrer au repos, à la prière et à la famille.</p>
+        <p>Par cohérence avec cette pratique, Chemin de Guer fait une pause lui aussi. Le site rouvrira à la sortie de Shabbat
           @if (status().opensAt) { le {{ status().opensAt | date: 'EEEE d MMMM à HH:mm' : undefined : 'fr' }} }.</p>
         @if (status().parasha) { <p class="para">Paracha de la semaine : {{ status().parasha }} · {{ status().parashaHebrew }}</p> }
       </div>
