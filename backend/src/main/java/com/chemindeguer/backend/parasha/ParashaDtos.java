@@ -21,8 +21,10 @@ public final class ParashaDtos {
             @Size(max = 50_000) String intro,
             @Valid @Size(max = 12) List<AliyahDto> aliyot,
             StatutArticle statut,
-            /** Date de parution souhaitée (programmation). Ignorée si la paracha est déjà parue. */
-            Instant publishedAt) {
+            /** Date de parution souhaitée (programmation). Ignorée si la paracha est déjà parue, sauf confirmRedate. */
+            Instant publishedAt,
+            /** Confirme la correction d'une date de parution déjà figée (erreur de saisie ou bug antérieur). */
+            Boolean confirmRedate) {
     }
 
     public record ParashaResponse(Long id, String name, String slug, String hebrewName, String book, String intro,

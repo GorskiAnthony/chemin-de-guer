@@ -43,7 +43,7 @@ public class ArticleService {
         article.setSlug(uniqueSlug(request.slug() == null || request.slug().isBlank() ? request.title() : request.slug(), null));
         article.setSerie(blankToNull(request.serie()));
         article.setOrdreSerie(request.ordreSerie());
-        applyStatut(article, request.statut(), request.publishedAt());
+        applyStatut(article, request.statut(), request.publishedAt(), request.confirmRedate());
         article.setCommentsOpen(request.commentsOpen() == null ? Boolean.TRUE : request.commentsOpen());
         article.setTags(resolveTags(request.tagIds()));
         return ArticleResponse.from(articleRepository.save(article));
@@ -65,7 +65,7 @@ public class ArticleService {
         }
         article.setSerie(blankToNull(request.serie()));
         article.setOrdreSerie(request.ordreSerie());
-        applyStatut(article, request.statut(), request.publishedAt());
+        applyStatut(article, request.statut(), request.publishedAt(), request.confirmRedate());
         if (request.commentsOpen() != null) {
             article.setCommentsOpen(request.commentsOpen());
         }
@@ -172,9 +172,9 @@ public class ArticleService {
         return "%" + escaped + "%";
     }
 
-    private void applyStatut(Article article, StatutArticle requested, Instant requestedPublishedAt) {
+    private void applyStatut(Article article, StatutArticle requested, Instant requestedPublishedAt, Boolean confirmRedate) {
         StatutArticle statut = requested == null ? StatutArticle.DRAFT : requested;
-        article.setPublishedAt(Publication.resolve(article.getPublishedAt(), requestedPublishedAt, statut));
+        article.setPublishedAt(Publication.resolve(article.getPublishedAt(), requestedPublishedAt, statut, Boolean.TRUE.equals(confirmRedate)));
         article.setStatut(statut);
     }
 
