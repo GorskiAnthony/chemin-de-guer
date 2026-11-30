@@ -1,5 +1,6 @@
 package com.chemindeguer.backend.article;
 
+import com.chemindeguer.backend.common.Publication;
 import com.chemindeguer.backend.common.Slugs;
 import com.chemindeguer.backend.settings.SettingsService;
 import com.chemindeguer.backend.tag.Tag;
@@ -40,7 +41,7 @@ public class ArticleService {
         article.setCreatedAt(now);
         article.setUpdatedAt(now);
         article.setSlug(uniqueSlug(request.slug() == null || request.slug().isBlank() ? request.title() : request.slug(), null));
-        applyStatut(article, request.statut());
+        applyStatut(article, request.statut(), request.publishedAt());
         article.setCommentsOpen(request.commentsOpen() == null ? Boolean.TRUE : request.commentsOpen());
         article.setTags(resolveTags(request.tagIds()));
         return ArticleResponse.from(articleRepository.save(article));
@@ -60,7 +61,7 @@ public class ArticleService {
         } else if (article.getSlug() == null) {
             article.setSlug(uniqueSlug(request.title(), article.getId()));
         }
-        applyStatut(article, request.statut());
+        applyStatut(article, request.statut(), request.publishedAt());
         if (request.commentsOpen() != null) {
             article.setCommentsOpen(request.commentsOpen());
         }
@@ -154,11 +155,9 @@ public class ArticleService {
         return "%" + escaped + "%";
     }
 
-    private void applyStatut(Article article, StatutArticle requested) {
+    private void applyStatut(Article article, StatutArticle requested, Instant requestedPublishedAt) {
         StatutArticle statut = requested == null ? StatutArticle.DRAFT : requested;
-        if (statut == StatutArticle.PUBLISHED && article.getPublishedAt() == null) {
-            article.setPublishedAt(Instant.now());
-        }
+        article.setPublishedAt(Publication.resolve(article.getPublishedAt(), requestedPublishedAt, statut));
         article.setStatut(statut);
     }
 

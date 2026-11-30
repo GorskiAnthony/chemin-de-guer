@@ -24,7 +24,7 @@ import { Api, Parasha } from '../core/api';
               <span class="name">{{ p.name }}</span>
               @if (p.hebrewName) { <span class="he" lang="he" dir="rtl">{{ p.hebrewName }}</span> }
             </span>
-            <span class="mono">Rédigé le <time [attr.datetime]="p.createdAt">{{ p.createdAt | date: 'd MMM y' : undefined : 'fr' }}</time></span>
+            <span class="mono">Publié le <time [attr.datetime]="p.publishedAt">{{ p.publishedAt | date: 'd MMM y' : undefined : 'fr' }}</time></span>
           </a>
         }
       </div>
