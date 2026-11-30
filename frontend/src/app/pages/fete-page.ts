@@ -19,7 +19,7 @@ import { Share } from './share';
           <header>
             <p class="caption">{{ f.category }}</p>
             <h1>{{ f.name }} @if (f.hebrewName) { <span class="he" lang="he" dir="rtl">{{ f.hebrewName }}</span> }</h1>
-            <p class="dates mono">Rédigé le <time [attr.datetime]="f.createdAt">{{ f.createdAt | date: 'd MMMM y' : undefined : 'fr' }}</time>@if (changed()) { <span aria-hidden="true"> · </span>Mis à jour le <time [attr.datetime]="f.updatedAt">{{ f.updatedAt | date: 'd MMMM y' : undefined : 'fr' }}</time> }</p>
+            <p class="dates mono">Publié le <time [attr.datetime]="f.publishedAt">{{ f.publishedAt | date: 'd MMMM y' : undefined : 'fr' }}</time>@if (changed()) { <span aria-hidden="true"> · </span>Mis à jour le <time [attr.datetime]="f.updatedAt">{{ f.updatedAt | date: 'd MMMM y' : undefined : 'fr' }}</time> }</p>
             @if (f.nextDate) {
               <p class="next">
                 <span class="mono">Prochaine date</span>
@@ -59,7 +59,7 @@ export class FetePage {
   protected readonly notFound = signal(false);
   protected readonly changed = computed(() => {
     const x = this.f();
-    return !!x && new Date(x.updatedAt).getTime() - new Date(x.createdAt).getTime() > 86_400_000;
+    return !!x && !!x.publishedAt && new Date(x.updatedAt).getTime() - new Date(x.publishedAt).getTime() > 86_400_000;
   });
   protected readonly intro = computed(() => renderMarkdown(this.f()?.intro ?? ''));
   protected readonly daysLabel = computed(() => {

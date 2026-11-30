@@ -23,7 +23,7 @@ import { Seo } from '../core/seo';
               <span class="name">{{ f.name }}</span>
               @if (f.hebrewName) { <span class="he" lang="he" dir="rtl">{{ f.hebrewName }}</span> }
             </span>
-            <span class="mono">Rédigé le <time [attr.datetime]="f.createdAt">{{ f.createdAt | date: 'd MMM y' : undefined : 'fr' }}</time></span>
+            <span class="mono">Publié le <time [attr.datetime]="f.publishedAt">{{ f.publishedAt | date: 'd MMM y' : undefined : 'fr' }}</time></span>
           </a>
         }
       </div>
