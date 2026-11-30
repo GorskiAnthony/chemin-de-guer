@@ -1,7 +1,8 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { Api, Article, Comment } from '../core/api';
+import { Api, Article, Comment, Terme } from '../core/api';
+import { linkGlossaryTerms } from '../core/glossary-link';
 import { renderMarkdown } from '../core/markdown';
 import { Seo } from '../core/seo';
 import { SITE } from '../core/site';
@@ -118,7 +119,12 @@ export class ArticlePage {
   protected readonly serieIndex = computed(() => this.serie().findIndex((s) => s.id === this.article()?.id));
   protected readonly comments = signal<Comment[]>([]);
   protected readonly notFound = signal(false);
-  protected readonly html = computed(() => renderMarkdown(this.article()?.content ?? ''));
+  protected readonly glossaryTerms = signal<Terme[]>([]);
+  protected readonly html = computed(() => {
+    const rendered = renderMarkdown(this.article()?.content ?? '');
+    const terms = this.glossaryTerms();
+    return terms.length ? linkGlossaryTerms(rendered, terms) : rendered;
+  });
   protected readonly readingTime = computed(() => Math.max(1, Math.round((this.article()?.content ?? '').split(/\s+/).length / 200)));
   protected readonly updated = computed(() => {
     const a = this.article();
@@ -133,6 +139,7 @@ export class ArticlePage {
   protected readonly failed = signal('');
 
   constructor() {
+    this.api.publicGlossaire().subscribe({ next: (t) => this.glossaryTerms.set(t), error: () => {} });
     effect(() => {
       const key = this.slug();
       this.notFound.set(false);

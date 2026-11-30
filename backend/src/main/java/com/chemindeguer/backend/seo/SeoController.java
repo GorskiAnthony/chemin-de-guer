@@ -5,6 +5,8 @@ import com.chemindeguer.backend.article.ArticleRepository;
 import com.chemindeguer.backend.fete.FeteRepository;
 import com.chemindeguer.backend.fete.FeteSection;
 import com.chemindeguer.backend.fete.FeteSummary;
+import com.chemindeguer.backend.glossaire.GlossaireRepository;
+import com.chemindeguer.backend.glossaire.TermeGlossaire;
 import com.chemindeguer.backend.parasha.Aliyah;
 import com.chemindeguer.backend.parasha.ParashaRepository;
 import com.chemindeguer.backend.parasha.ParashaSummary;
@@ -38,13 +40,16 @@ public class SeoController {
     private final ArticleRepository articles;
     private final ParashaRepository parashot;
     private final FeteRepository fetes;
+    private final GlossaireRepository glossaire;
     private final SiteProperties site;
     private final MarkdownRenderer markdown;
 
-    public SeoController(ArticleRepository articles, ParashaRepository parashot, FeteRepository fetes, SiteProperties site, MarkdownRenderer markdown) {
+    public SeoController(ArticleRepository articles, ParashaRepository parashot, FeteRepository fetes, GlossaireRepository glossaire,
+                         SiteProperties site, MarkdownRenderer markdown) {
         this.articles = articles;
         this.parashot = parashot;
         this.fetes = fetes;
+        this.glossaire = glossaire;
         this.site = site;
         this.markdown = markdown;
     }
@@ -65,6 +70,7 @@ public class SeoController {
         url(xml, "/articles", lastArticle);
         url(xml, "/paracha", lastParasha);
         url(xml, "/fetes", lastFete);
+        url(xml, "/glossaire", null);
         for (Article a : arts) url(xml, "/articles/" + (a.getSlug() != null ? a.getSlug() : a.getId()), a.getUpdatedAt());
         for (ParashaSummary p : pars) url(xml, "/paracha/" + p.getSlug(), p.getUpdatedAt());
         for (FeteSummary f : fts) url(xml, "/fetes/" + f.getSlug(), f.getUpdatedAt());
@@ -118,6 +124,12 @@ public class SeoController {
             t.append("- [").append(f.getName()).append("](").append(site.url("/fetes/" + f.getSlug())).append(")")
                     .append(f.getHebrewName() != null ? " (" + f.getHebrewName() + ")" : "").append(", ").append(f.getCategory()).append("\n");
         }
+        t.append("\n## Glossaire\n\n");
+        for (TermeGlossaire term : glossaire.findAllByOrderByTermeAsc()) {
+            t.append("- ").append(term.getTerme());
+            if (term.getTermeHebreu() != null) t.append(" (").append(term.getTermeHebreu()).append(")");
+            t.append(" : ").append(SeoPageService.excerpt(term.getDefinition())).append("\n");
+        }
         t.append("\n## Pour aller plus loin\n\n- [Texte intégral de tous les contenus](").append(site.url("/llms-full.txt")).append(")\n")
                 .append("- [Flux RSS](").append(site.url("/rss.xml")).append(")\n")
                 .append("- [Plan du site](").append(site.url("/sitemap.xml")).append(")\n");
@@ -156,6 +168,12 @@ public class SeoController {
                         .append(sec.getContent()).append("\n\n");
                 i++;
             }
+        }
+        t.append("---\n\n# Glossaire\n\nSource : ").append(site.url("/glossaire")).append("\n\n");
+        for (TermeGlossaire term : glossaire.findAllByOrderByTermeAsc()) {
+            t.append("## ").append(term.getTerme());
+            if (term.getTermeHebreu() != null) t.append(" (").append(term.getTermeHebreu()).append(")");
+            t.append("\n\n").append(term.getDefinition()).append("\n\n");
         }
         return textResponse(t.toString());
     }
