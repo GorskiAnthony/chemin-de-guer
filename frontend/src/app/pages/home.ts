@@ -102,7 +102,7 @@ import { Api, Article, CalendarData, Fete, Parasha } from '../core/api';
                     <a [routerLink]="['/paracha', p.slug]">
                       <span class="row-name">{{ p.name }}</span>
                       @if (p.hebrewName) { <span class="row-he" lang="he" dir="rtl">{{ p.hebrewName }}</span> }
-                      <time class="row-date" [attr.datetime]="p.createdAt">{{ p.createdAt | date: 'd MMM y' : undefined : 'fr' }}</time>
+                      <time class="row-date" [attr.datetime]="p.publishedAt">{{ p.publishedAt | date: 'd MMM y' : undefined : 'fr' }}</time>
                     </a>
                   </li>
                 }
@@ -131,7 +131,7 @@ import { Api, Article, CalendarData, Fete, Parasha } from '../core/api';
                     <a [routerLink]="['/fetes', f.slug]">
                       <span class="row-name">{{ f.name }}</span>
                       @if (f.hebrewName) { <span class="row-he" lang="he" dir="rtl">{{ f.hebrewName }}</span> }
-                      <time class="row-date" [attr.datetime]="f.createdAt">{{ f.createdAt | date: 'd MMM y' : undefined : 'fr' }}</time>
+                      <time class="row-date" [attr.datetime]="f.publishedAt">{{ f.publishedAt | date: 'd MMM y' : undefined : 'fr' }}</time>
                     </a>
                   </li>
                 }
