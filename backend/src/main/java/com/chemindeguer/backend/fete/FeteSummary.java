@@ -51,4 +51,6 @@ public class FeteSummary {
 
     @Column(nullable = false)
     private Instant updatedAt;
+
+    private Instant publishedAt;
 }
