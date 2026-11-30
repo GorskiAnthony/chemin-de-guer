@@ -30,4 +30,9 @@ public class PublicArticleController {
     public List<ArticleResponse> related(@PathVariable Long id) {
         return articleService.related(id);
     }
+
+    @GetMapping("/{id}/serie")
+    public List<ArticleResponse> serie(@PathVariable Long id) {
+        return articleService.serie(id);
+    }
 }

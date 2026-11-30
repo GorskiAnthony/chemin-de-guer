@@ -41,6 +41,8 @@ public class ArticleService {
         article.setCreatedAt(now);
         article.setUpdatedAt(now);
         article.setSlug(uniqueSlug(request.slug() == null || request.slug().isBlank() ? request.title() : request.slug(), null));
+        article.setSerie(blankToNull(request.serie()));
+        article.setOrdreSerie(request.ordreSerie());
         applyStatut(article, request.statut(), request.publishedAt());
         article.setCommentsOpen(request.commentsOpen() == null ? Boolean.TRUE : request.commentsOpen());
         article.setTags(resolveTags(request.tagIds()));
@@ -61,6 +63,8 @@ public class ArticleService {
         } else if (article.getSlug() == null) {
             article.setSlug(uniqueSlug(request.title(), article.getId()));
         }
+        article.setSerie(blankToNull(request.serie()));
+        article.setOrdreSerie(request.ordreSerie());
         applyStatut(article, request.statut(), request.publishedAt());
         if (request.commentsOpen() != null) {
             article.setCommentsOpen(request.commentsOpen());
@@ -142,6 +146,19 @@ public class ArticleService {
                 .flatMap(t -> articleRepository.searchPublishedByTag(t.getSlug(), "%").stream())
                 .filter(a -> seen.add(a.getId()))
                 .limit(3)
+                .map(a -> ArticleResponse.from(a).summary())
+                .toList();
+    }
+
+    /** Articles publiés de la même série, dans l'ordre de lecture (issue #25). */
+    @Transactional(readOnly = true)
+    public List<ArticleResponse> serie(Long id) {
+        var current = articleRepository.findPublishedById(id)
+                .orElseThrow(() -> new NoSuchElementException("Article non trouvé"));
+        if (current.getSerie() == null) {
+            return List.of();
+        }
+        return articleRepository.findPublishedBySerie(current.getSerie()).stream()
                 .map(a -> ArticleResponse.from(a).summary())
                 .toList();
     }

@@ -44,6 +44,17 @@ import { renderMarkdown } from '../core/markdown';
         </p>
       }
 
+      <label for="serie">Série (parcours thématique)</label>
+      <input id="serie" maxlength="100" placeholder="ex : De A à Z en 4 étapes"
+             [value]="serie()" (input)="serie.set($any($event.target).value)">
+      <p class="hint">Regroupe plusieurs articles à lire dans un ordre précis. Laissez vide si l'article n'appartient à aucun parcours.</p>
+
+      @if (serie().trim()) {
+        <label for="ordreSerie">Position dans la série</label>
+        <input id="ordreSerie" type="number" min="1" [value]="ordreSerie() ?? ''"
+               (input)="setOrdreSerie($any($event.target).value)">
+      }
+
       <label class="check commentaires"><input type="checkbox" [checked]="commentsOpen()" (change)="commentsOpen.set($any($event.target).checked)">
         Autoriser les commentaires sur cet article</label>
 
@@ -97,6 +108,8 @@ export class ArticleEditor {
     const p = this.publishedAtLoaded();
     return !!p && new Date(p).getTime() <= Date.now();
   });
+  protected readonly serie = signal('');
+  protected readonly ordreSerie = signal<number | null>(null);
   protected readonly tagIds = signal<number[]>([]);
   protected readonly tags = signal<TagRef[]>([]);
   protected readonly busy = signal(false);
@@ -117,6 +130,8 @@ export class ArticleEditor {
         this.statut.set(a.statut);
         this.publishedAt.set(toLocalInput(a.publishedAt));
         this.publishedAtLoaded.set(a.publishedAt);
+        this.serie.set(a.serie ?? '');
+        this.ordreSerie.set(a.ordreSerie);
         this.tagIds.set(a.tags.map((t) => t.id));
       });
     });
@@ -126,11 +141,15 @@ export class ArticleEditor {
     this.tagIds.update((ids) => (ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id]));
   }
 
+  protected setOrdreSerie(value: string) {
+    this.ordreSerie.set(value ? Number(value) : null);
+  }
+
   protected save(e: Event) {
     e.preventDefault();
     this.busy.set(true);
     this.error.set('');
-    const input = { title: this.title(), slug: this.slug().trim(), description: this.description().trim(), content: this.content(), statut: this.statut(), publishedAt: fromLocalInput(this.publishedAt()), tagIds: this.tagIds(), commentsOpen: this.commentsOpen() };
+    const input = { title: this.title(), slug: this.slug().trim(), description: this.description().trim(), content: this.content(), statut: this.statut(), publishedAt: fromLocalInput(this.publishedAt()), serie: this.serie().trim(), ordreSerie: this.serie().trim() ? this.ordreSerie() : null, tagIds: this.tagIds(), commentsOpen: this.commentsOpen() };
     const id = this.id();
     const request = id ? this.api.updateArticle(Number(id), input) : this.api.createArticle(input);
     request.subscribe({
