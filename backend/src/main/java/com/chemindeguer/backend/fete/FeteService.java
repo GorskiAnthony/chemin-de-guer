@@ -89,7 +89,7 @@ public class FeteService {
                     .forEach(s -> f.getSections().add(new FeteSection(s.label(), s.content())));
         }
         StatutArticle statut = r.statut() == null ? StatutArticle.DRAFT : r.statut();
-        f.setPublishedAt(Publication.resolve(f.getPublishedAt(), r.publishedAt(), statut));
+        f.setPublishedAt(Publication.resolve(f.getPublishedAt(), r.publishedAt(), statut, Boolean.TRUE.equals(r.confirmRedate())));
         f.setStatut(statut);
         f.setUpdatedAt(Instant.now());
         return FeteResponse.from(repository.save(f), null);
