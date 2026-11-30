@@ -17,6 +17,12 @@ export const routes: Routes = [
     loadComponent: () => import('./admin/dashboard').then((m) => m.Dashboard),
   },
   {
+    path: 'admin/parcours',
+    canActivate: [authGuard],
+    title: 'Parcours de conversion',
+    loadComponent: () => import('./admin/parcours-admin').then((m) => m.ParcoursAdmin),
+  },
+  {
     path: 'admin/statistiques',
     canActivate: [authGuard],
     title: 'Statistiques',
