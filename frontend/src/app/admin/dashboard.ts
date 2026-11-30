@@ -25,6 +25,9 @@ import { Auth } from '../core/auth';
         <div>
           <strong>{{ a.title }}</strong>
           <span class="badge" [class.published]="a.statut === 'PUBLISHED'" [class.draft]="a.statut !== 'PUBLISHED'">{{ label(a.statut) }}</span>
+          @if (isFuture(a.publishedAt)) {
+            <span class="badge scheduled">Programmé pour le {{ a.publishedAt | date: 'd MMM y, HH:mm' : undefined : 'fr' }}</span>
+          }
           <div class="muted">Modifié le {{ a.updatedAt | date: 'd MMM y, HH:mm' : undefined : 'fr' }}</div>
         </div>
         <div>
@@ -40,6 +43,9 @@ import { Auth } from '../core/auth';
         <div>
           <strong>{{ p.name }}</strong>
           <span class="badge" [class.published]="p.statut === 'PUBLISHED'" [class.draft]="p.statut !== 'PUBLISHED'">{{ label(p.statut) }}</span>
+          @if (isFuture(p.publishedAt)) {
+            <span class="badge scheduled">Programmé pour le {{ p.publishedAt | date: 'd MMM y, HH:mm' : undefined : 'fr' }}</span>
+          }
           <div class="muted">{{ p.book }}</div>
         </div>
         <div>
@@ -55,6 +61,9 @@ import { Auth } from '../core/auth';
         <div>
           <strong>{{ f.name }}</strong>
           <span class="badge" [class.published]="f.statut === 'PUBLISHED'" [class.draft]="f.statut !== 'PUBLISHED'">{{ label(f.statut) }}</span>
+          @if (isFuture(f.publishedAt)) {
+            <span class="badge scheduled">Programmé pour le {{ f.publishedAt | date: 'd MMM y, HH:mm' : undefined : 'fr' }}</span>
+          }
           <div class="muted">{{ f.category }}</div>
         </div>
         <div>
@@ -147,6 +156,7 @@ export class Dashboard {
   constructor() { this.reload(); }
 
   protected label(s: string) { return s === 'PUBLISHED' ? 'Publié' : s === 'DRAFT' ? 'Brouillon' : 'Archivé'; }
+  protected isFuture(publishedAt: string | null) { return !!publishedAt && new Date(publishedAt).getTime() > Date.now(); }
 
   private reload() {
     this.api.adminArticles().subscribe((a) => this.articles.set(a));

@@ -12,7 +12,7 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
 
     List<Article> findAllBySlugIsNull();
 
-    @Query("SELECT a FROM Article a JOIN FETCH a.author WHERE a.slug = :slug AND a.statut = 'PUBLISHED'")
+    @Query("SELECT a FROM Article a JOIN FETCH a.author WHERE a.slug = :slug AND a.statut = 'PUBLISHED' AND a.publishedAt <= CURRENT_TIMESTAMP")
     Optional<Article> findPublishedBySlug(@Param("slug") String slug);
 
     Optional<Article> findByIdAndStatut(Long id, StatutArticle statut);
@@ -23,12 +23,12 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
     @Query("SELECT a FROM Article a JOIN FETCH a.author ORDER BY a.updatedAt DESC")
     List<Article> findAllWithAuthor();
 
-    @Query("SELECT a FROM Article a JOIN FETCH a.author WHERE a.id = :id AND a.statut = 'PUBLISHED'")
+    @Query("SELECT a FROM Article a JOIN FETCH a.author WHERE a.id = :id AND a.statut = 'PUBLISHED' AND a.publishedAt <= CURRENT_TIMESTAMP")
     Optional<Article> findPublishedById(@Param("id") Long id);
 
     @Query("""
             SELECT a FROM Article a JOIN FETCH a.author
-            WHERE a.statut = 'PUBLISHED'
+            WHERE a.statut = 'PUBLISHED' AND a.publishedAt <= CURRENT_TIMESTAMP
               AND (LOWER(a.title) LIKE :q ESCAPE '\\' OR LOWER(a.content) LIKE :q ESCAPE '\\')
             ORDER BY a.publishedAt DESC
             """)
@@ -36,13 +36,13 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
 
     @Query("""
             SELECT a FROM Article a JOIN FETCH a.author
-            WHERE a.statut = 'PUBLISHED'
+            WHERE a.statut = 'PUBLISHED' AND a.publishedAt <= CURRENT_TIMESTAMP
               AND EXISTS (SELECT 1 FROM a.tags t WHERE t.slug = :tag)
               AND (LOWER(a.title) LIKE :q ESCAPE '\\' OR LOWER(a.content) LIKE :q ESCAPE '\\')
             ORDER BY a.publishedAt DESC
             """)
     List<Article> searchPublishedByTag(@Param("tag") String tag, @Param("q") String q);
 
-    @Query("SELECT a FROM Article a WHERE a.statut = 'PUBLISHED' ORDER BY a.publishedAt DESC")
+    @Query("SELECT a FROM Article a WHERE a.statut = 'PUBLISHED' AND a.publishedAt <= CURRENT_TIMESTAMP ORDER BY a.publishedAt DESC")
     List<Article> findAllPublished();
 }

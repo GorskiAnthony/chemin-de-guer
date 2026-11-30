@@ -21,7 +21,7 @@ export interface Article {
   commentsOpen: boolean;
 }
 
-export interface ArticleInput { title: string; slug: string; description: string; content: string; statut: Statut; tagIds: number[]; commentsOpen: boolean; }
+export interface ArticleInput { title: string; slug: string; description: string; content: string; statut: Statut; publishedAt: string | null; tagIds: number[]; commentsOpen: boolean; }
 export interface Settings { commentsEnabled: boolean; }
 
 export interface Comment {
@@ -47,18 +47,20 @@ export interface Aliyah { label: string | null; content: string | null; }
 export interface Parasha {
   id: number; name: string; slug: string; hebrewName: string | null; book: string;
   intro: string | null; aliyot: Aliyah[] | null; statut: Statut; createdAt: string; updatedAt: string;
+  publishedAt: string | null;
 }
-export interface ParashaInput { name: string; hebrewName: string; intro: string; aliyot: Aliyah[]; statut: Statut; }
+export interface ParashaInput { name: string; hebrewName: string; intro: string; aliyot: Aliyah[]; statut: Statut; publishedAt: string | null; }
 export interface CatalogEntry { name: string; hebrew: string; book: string; position: number; }
 
 export interface FeteSection { label: string | null; content: string | null; }
 export interface Fete {
   id: number; name: string; slug: string; hebrewName: string | null; category: string;
   intro: string | null; sections: FeteSection[] | null; statut: Statut; createdAt: string; updatedAt: string;
+  publishedAt: string | null;
   /** Prochaine occurrence de la fête (AAAA-MM-JJ), calculée à partir du calendrier hébraïque. */
   nextDate: string | null;
 }
-export interface FeteInput { name: string; hebrewName: string; intro: string; sections: FeteSection[]; statut: Statut; }
+export interface FeteInput { name: string; hebrewName: string; intro: string; sections: FeteSection[]; statut: Statut; publishedAt: string | null; }
 export interface FeteCatalogEntry { name: string; hebrew: string; category: string; position: number; }
 
 export interface CalendarData {

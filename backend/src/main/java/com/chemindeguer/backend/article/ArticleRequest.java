@@ -4,6 +4,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
+import java.time.Instant;
 import java.util.List;
 
 public record ArticleRequest(
@@ -12,6 +13,8 @@ public record ArticleRequest(
         @Size(max = 300) String description,
         @NotBlank @Size(max = 100_000) String content,
         StatutArticle statut,
+        /** Date de parution souhaitée (programmation). Ignorée si l'article est déjà paru. */
+        Instant publishedAt,
         List<Long> tagIds,
         Boolean commentsOpen) {
 }

@@ -2,6 +2,7 @@ package com.chemindeguer.backend.fete;
 
 import com.chemindeguer.backend.article.StatutArticle;
 import com.chemindeguer.backend.calendar.CalendarService;
+import com.chemindeguer.backend.common.Publication;
 import com.chemindeguer.backend.common.Slugs;
 import com.chemindeguer.backend.fete.FeteDtos.FeteRequest;
 import com.chemindeguer.backend.fete.FeteDtos.FeteResponse;
@@ -26,13 +27,13 @@ public class FeteService {
 
     @Transactional(readOnly = true)
     public List<FeteResponse> publicList() {
-        return repository.findAllByStatutOrderByPositionAscNameAsc(StatutArticle.PUBLISHED).stream()
+        return repository.findAllPublished().stream()
                 .map(f -> FeteResponse.from(f, null).summary()).toList();
     }
 
     @Transactional(readOnly = true)
     public FeteResponse publicBySlug(String slug) {
-        return repository.findBySlugAndStatut(slug, StatutArticle.PUBLISHED)
+        return repository.findPublishedBySlug(slug)
                 .map(f -> FeteResponse.from(f, calendar.nextOccurrence(f.getSlug())))
                 .orElseThrow(() -> new NoSuchElementException("Fête non trouvée"));
     }
@@ -87,7 +88,9 @@ public class FeteService {
                     .filter(s -> s.content() != null && !s.content().isBlank())
                     .forEach(s -> f.getSections().add(new FeteSection(s.label(), s.content())));
         }
-        f.setStatut(r.statut() == null ? StatutArticle.DRAFT : r.statut());
+        StatutArticle statut = r.statut() == null ? StatutArticle.DRAFT : r.statut();
+        f.setPublishedAt(Publication.resolve(f.getPublishedAt(), r.publishedAt(), statut));
+        f.setStatut(statut);
         f.setUpdatedAt(Instant.now());
         return FeteResponse.from(repository.save(f), null);
     }

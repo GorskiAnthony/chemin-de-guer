@@ -51,4 +51,6 @@ public class ParashaSummary {
 
     @Column(nullable = false)
     private Instant updatedAt;
+
+    private Instant publishedAt;
 }
