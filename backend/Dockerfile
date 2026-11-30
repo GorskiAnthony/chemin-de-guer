@@ -5,7 +5,7 @@ RUN mvn -B dependency:go-offline
 COPY src ./src
 RUN mvn -B package -DskipTests
 
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:25-jre
 WORKDIR /app
 # Exécution sans privilèges root
 # Bibliothèques de rendu des polices, nécessaires à la génération des images de partage (Java2D)
