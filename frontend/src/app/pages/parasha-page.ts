@@ -19,7 +19,7 @@ import { Share } from './share';
           <header>
             <p class="caption">{{ p.book }}</p>
             <h1>{{ p.name }} @if (p.hebrewName) { <span class="he" lang="he" dir="rtl">{{ p.hebrewName }}</span> }</h1>
-            <p class="dates mono">Rédigé le <time [attr.datetime]="p.createdAt">{{ p.createdAt | date: 'd MMMM y' : undefined : 'fr' }}</time>@if (changed()) { <span aria-hidden="true"> · </span>Mis à jour le <time [attr.datetime]="p.updatedAt">{{ p.updatedAt | date: 'd MMMM y' : undefined : 'fr' }}</time> }</p>
+            <p class="dates mono">Publié le <time [attr.datetime]="p.publishedAt">{{ p.publishedAt | date: 'd MMMM y' : undefined : 'fr' }}</time>@if (changed()) { <span aria-hidden="true"> · </span>Mis à jour le <time [attr.datetime]="p.updatedAt">{{ p.updatedAt | date: 'd MMMM y' : undefined : 'fr' }}</time> }</p>
           </header>
           @if (p.intro) { <div class="intro" [innerHTML]="intro()"></div> }
 
@@ -55,7 +55,7 @@ export class ParashaPage {
   protected readonly notFound = signal(false);
   protected readonly changed = computed(() => {
     const x = this.p();
-    return !!x && new Date(x.updatedAt).getTime() - new Date(x.createdAt).getTime() > 86_400_000;
+    return !!x && !!x.publishedAt && new Date(x.updatedAt).getTime() - new Date(x.publishedAt).getTime() > 86_400_000;
   });
   protected readonly intro = computed(() => renderMarkdown(this.p()?.intro ?? ''));
 

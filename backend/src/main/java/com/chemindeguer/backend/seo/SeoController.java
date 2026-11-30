@@ -2,7 +2,6 @@ package com.chemindeguer.backend.seo;
 
 import com.chemindeguer.backend.article.Article;
 import com.chemindeguer.backend.article.ArticleRepository;
-import com.chemindeguer.backend.article.StatutArticle;
 import com.chemindeguer.backend.fete.FeteRepository;
 import com.chemindeguer.backend.fete.FeteSection;
 import com.chemindeguer.backend.fete.FeteSummary;
@@ -55,9 +54,9 @@ public class SeoController {
     public ResponseEntity<String> sitemap() {
         if (!site.indexable()) return ResponseEntity.notFound().build();
         List<Article> arts = articles.findAllPublished();
-        List<ParashaSummary> pars = parashot.findAllByStatutOrderByPositionAsc(StatutArticle.PUBLISHED);
+        List<ParashaSummary> pars = parashot.findAllPublished();
         Instant lastArticle = arts.stream().map(Article::getUpdatedAt).max(Comparator.naturalOrder()).orElse(null);
-        List<FeteSummary> fts = fetes.findAllByStatutOrderByPositionAscNameAsc(StatutArticle.PUBLISHED);
+        List<FeteSummary> fts = fetes.findAllPublished();
         Instant lastFete = fts.stream().map(FeteSummary::getUpdatedAt).max(Comparator.naturalOrder()).orElse(null);
         Instant lastParasha = pars.stream().map(ParashaSummary::getUpdatedAt).max(Comparator.naturalOrder()).orElse(null);
         StringBuilder xml = new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n")
@@ -110,12 +109,12 @@ public class SeoController {
                     .append(SeoPageService.description(a)).append("\n");
         }
         t.append("\n## Paracha\n\n");
-        for (ParashaSummary p : parashot.findAllByStatutOrderByPositionAsc(StatutArticle.PUBLISHED)) {
+        for (ParashaSummary p : parashot.findAllPublished()) {
             t.append("- [Paracha ").append(p.getName()).append("](").append(site.url("/paracha/" + p.getSlug())).append(")")
                     .append(p.getHebrewName() != null ? " (" + p.getHebrewName() + ")" : "").append(", ").append(p.getBook()).append("\n");
         }
         t.append("\n## Fêtes\n\n");
-        for (FeteSummary f : fetes.findAllByStatutOrderByPositionAscNameAsc(StatutArticle.PUBLISHED)) {
+        for (FeteSummary f : fetes.findAllPublished()) {
             t.append("- [").append(f.getName()).append("](").append(site.url("/fetes/" + f.getSlug())).append(")")
                     .append(f.getHebrewName() != null ? " (" + f.getHebrewName() + ")" : "").append(", ").append(f.getCategory()).append("\n");
         }
@@ -136,7 +135,7 @@ public class SeoController {
             if (a.getPublishedAt() != null) t.append("\nPublié le ").append(FR_DATE.format(a.getPublishedAt()));
             t.append("\n\n").append(a.getContent()).append("\n\n");
         }
-        for (ParashaSummary p : parashot.findAllByStatutOrderByPositionAsc(StatutArticle.PUBLISHED)) {
+        for (ParashaSummary p : parashot.findAllPublished()) {
             t.append("---\n\n# Paracha ").append(p.getName()).append(p.getHebrewName() != null ? " (" + p.getHebrewName() + ")" : "")
                     .append("\n\nSource : ").append(site.url("/paracha/" + p.getSlug())).append("\nAuteur : ").append(site.authorName()).append("\n\n");
             if (p.getIntro() != null) t.append(p.getIntro()).append("\n\n");
@@ -147,7 +146,7 @@ public class SeoController {
                 i++;
             }
         }
-        for (FeteSummary f : fetes.findAllByStatutOrderByPositionAscNameAsc(StatutArticle.PUBLISHED)) {
+        for (FeteSummary f : fetes.findAllPublished()) {
             t.append("---\n\n# ").append(f.getName()).append(f.getHebrewName() != null ? " (" + f.getHebrewName() + ")" : "")
                     .append("\n\nSource : ").append(site.url("/fetes/" + f.getSlug())).append("\nAuteur : ").append(site.authorName()).append("\n\n");
             if (f.getIntro() != null) t.append(f.getIntro()).append("\n\n");

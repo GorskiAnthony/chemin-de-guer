@@ -1,6 +1,7 @@
-import { Component, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Aliyah, Api, CatalogEntry, Statut } from '../core/api';
+import { fromLocalInput, toLocalInput } from '../core/datetime-local';
 
 const DEFAULT_LABELS = ['1re montée', '2e montée', '3e montée', '4e montée', '5e montée', '6e montée', '7e montée', 'Maftir'];
 
@@ -29,6 +30,19 @@ const DEFAULT_LABELS = ['1re montée', '2e montée', '3e montée', '4e montée',
         <option value="PUBLISHED">Publié</option>
       </select>
 
+      @if (statut() === 'PUBLISHED') {
+        <label for="pub">Date de parution</label>
+        <input id="pub" type="datetime-local" [value]="publishedAt()" [disabled]="publishedLocked()"
+               (input)="publishedAt.set($any($event.target).value)">
+        <p class="hint">
+          @if (publishedLocked()) {
+            Déjà parue : cette date ne peut plus changer.
+          } @else {
+            Laissez vide pour publier immédiatement à l'enregistrement, ou choisissez une date future pour programmer la parution.
+          }
+        </p>
+      }
+
       <label for="i">Résumé général (Markdown)</label>
       <textarea id="i" rows="6" [value]="intro()" (input)="intro.set($any($event.target).value)"></textarea>
 
@@ -54,6 +68,7 @@ const DEFAULT_LABELS = ['1re montée', '2e montée', '3e montée', '4e montée',
   styles: `
     .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
     @media (max-width: 700px) { .two { grid-template-columns: 1fr; } }
+    .hint { margin: 6px 0 0; font-size: .85rem; color: var(--ink-muted); }
     .aliyot-head { display: flex; justify-content: space-between; align-items: end; gap: 10px; flex-wrap: wrap; }
     .aliyah { margin-bottom: 12px; padding: 14px; }
     .line { display: flex; gap: 10px; margin-bottom: 10px; }
@@ -68,6 +83,12 @@ export class ParashaEditor {
   protected readonly hebrewName = signal('');
   protected readonly intro = signal('');
   protected readonly statut = signal<Statut>('DRAFT');
+  protected readonly publishedAt = signal('');
+  private readonly publishedAtLoaded = signal<string | null>(null);
+  protected readonly publishedLocked = computed(() => {
+    const p = this.publishedAtLoaded();
+    return !!p && new Date(p).getTime() <= Date.now();
+  });
   protected readonly aliyot = signal<Aliyah[]>([]);
   protected readonly catalog = signal<CatalogEntry[]>([]);
   protected readonly busy = signal(false);
@@ -84,6 +105,8 @@ export class ParashaEditor {
         this.hebrewName.set(p.hebrewName ?? '');
         this.intro.set(p.intro ?? '');
         this.statut.set(p.statut);
+        this.publishedAt.set(toLocalInput(p.publishedAt));
+        this.publishedAtLoaded.set(p.publishedAt);
         this.aliyot.set(p.aliyot ?? []);
       });
     });
@@ -117,7 +140,7 @@ export class ParashaEditor {
     e.preventDefault();
     this.busy.set(true);
     this.error.set('');
-    const input = { name: this.name(), hebrewName: this.hebrewName(), intro: this.intro(), aliyot: this.aliyot(), statut: this.statut() };
+    const input = { name: this.name(), hebrewName: this.hebrewName(), intro: this.intro(), aliyot: this.aliyot(), statut: this.statut(), publishedAt: fromLocalInput(this.publishedAt()) };
     const id = this.id();
     const req = id ? this.api.updateParasha(Number(id), input) : this.api.createParasha(input);
     req.subscribe({

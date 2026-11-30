@@ -1,6 +1,7 @@
 package com.chemindeguer.backend.parasha;
 
 import com.chemindeguer.backend.article.StatutArticle;
+import com.chemindeguer.backend.common.Publication;
 import com.chemindeguer.backend.common.Slugs;
 import com.chemindeguer.backend.parasha.ParashaDtos.ParashaRequest;
 import com.chemindeguer.backend.parasha.ParashaDtos.ParashaResponse;
@@ -23,13 +24,13 @@ public class ParashaService {
 
     @Transactional(readOnly = true)
     public List<ParashaResponse> publicList() {
-        return repository.findAllByStatutOrderByPositionAsc(StatutArticle.PUBLISHED).stream()
+        return repository.findAllPublished().stream()
                 .map(p -> ParashaResponse.from(p).summary()).toList();
     }
 
     @Transactional(readOnly = true)
     public ParashaResponse publicBySlug(String slug) {
-        return repository.findBySlugAndStatut(slug, StatutArticle.PUBLISHED).map(ParashaResponse::from)
+        return repository.findPublishedBySlug(slug).map(ParashaResponse::from)
                 .orElseThrow(() -> new NoSuchElementException("Paracha non trouvée"));
     }
 
@@ -84,7 +85,9 @@ public class ParashaService {
                     .filter(a -> a.content() != null && !a.content().isBlank())
                     .forEach(a -> p.getAliyot().add(new Aliyah(a.label(), a.content())));
         }
-        p.setStatut(r.statut() == null ? StatutArticle.DRAFT : r.statut());
+        StatutArticle statut = r.statut() == null ? StatutArticle.DRAFT : r.statut();
+        p.setPublishedAt(Publication.resolve(p.getPublishedAt(), r.publishedAt(), statut));
+        p.setStatut(statut);
         p.setUpdatedAt(Instant.now());
         return ParashaResponse.from(repository.save(p));
     }
