@@ -1,6 +1,7 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Api, Statut, TagRef } from '../core/api';
+import { fromLocalInput, toLocalInput } from '../core/datetime-local';
 import { renderMarkdown } from '../core/markdown';
 
 @Component({
@@ -29,6 +30,19 @@ import { renderMarkdown } from '../core/markdown';
         <option value="PUBLISHED">Publié</option>
         <option value="ARCHIVED">Archivé</option>
       </select>
+
+      @if (statut() === 'PUBLISHED') {
+        <label for="pub">Date de parution</label>
+        <input id="pub" type="datetime-local" [value]="publishedAt()" [disabled]="publishedLocked()"
+               (input)="publishedAt.set($any($event.target).value)">
+        <p class="hint">
+          @if (publishedLocked()) {
+            Déjà parue : cette date ne peut plus changer.
+          } @else {
+            Laissez vide pour publier immédiatement à l'enregistrement, ou choisissez une date future pour programmer la parution.
+          }
+        </p>
+      }
 
       <label class="check commentaires"><input type="checkbox" [checked]="commentsOpen()" (change)="commentsOpen.set($any($event.target).checked)">
         Autoriser les commentaires sur cet article</label>
@@ -77,6 +91,12 @@ export class ArticleEditor {
   protected readonly commentsOpen = signal(true);
   protected readonly content = signal('');
   protected readonly statut = signal<Statut>('DRAFT');
+  protected readonly publishedAt = signal('');
+  private readonly publishedAtLoaded = signal<string | null>(null);
+  protected readonly publishedLocked = computed(() => {
+    const p = this.publishedAtLoaded();
+    return !!p && new Date(p).getTime() <= Date.now();
+  });
   protected readonly tagIds = signal<number[]>([]);
   protected readonly tags = signal<TagRef[]>([]);
   protected readonly busy = signal(false);
@@ -95,6 +115,8 @@ export class ArticleEditor {
         this.commentsOpen.set(a.commentsOpen);
         this.content.set(a.content ?? '');
         this.statut.set(a.statut);
+        this.publishedAt.set(toLocalInput(a.publishedAt));
+        this.publishedAtLoaded.set(a.publishedAt);
         this.tagIds.set(a.tags.map((t) => t.id));
       });
     });
@@ -108,7 +130,7 @@ export class ArticleEditor {
     e.preventDefault();
     this.busy.set(true);
     this.error.set('');
-    const input = { title: this.title(), slug: this.slug().trim(), description: this.description().trim(), content: this.content(), statut: this.statut(), tagIds: this.tagIds(), commentsOpen: this.commentsOpen() };
+    const input = { title: this.title(), slug: this.slug().trim(), description: this.description().trim(), content: this.content(), statut: this.statut(), publishedAt: fromLocalInput(this.publishedAt()), tagIds: this.tagIds(), commentsOpen: this.commentsOpen() };
     const id = this.id();
     const request = id ? this.api.updateArticle(Number(id), input) : this.api.createArticle(input);
     request.subscribe({

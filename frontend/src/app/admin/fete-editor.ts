@@ -1,6 +1,7 @@
-import { Component, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Api, FeteCatalogEntry, FeteSection, Statut } from '../core/api';
+import { fromLocalInput, toLocalInput } from '../core/datetime-local';
 
 const DEFAULT_SECTIONS = [
   'Histoire et origine',
@@ -35,6 +36,19 @@ const DEFAULT_SECTIONS = [
         <option value="DRAFT">Brouillon</option>
         <option value="PUBLISHED">Publié</option>
       </select>
+
+      @if (statut() === 'PUBLISHED') {
+        <label for="pub">Date de parution</label>
+        <input id="pub" type="datetime-local" [value]="publishedAt()" [disabled]="publishedLocked()"
+               (input)="publishedAt.set($any($event.target).value)">
+        <p class="hint">
+          @if (publishedLocked()) {
+            Déjà parue : cette date ne peut plus changer.
+          } @else {
+            Laissez vide pour publier immédiatement à l'enregistrement, ou choisissez une date future pour programmer la parution.
+          }
+        </p>
+      }
 
       <label for="i">Résumé général (Markdown)</label>
       <textarea id="i" rows="6" [value]="intro()" (input)="intro.set($any($event.target).value)"></textarea>
@@ -76,6 +90,12 @@ export class FeteEditor {
   protected readonly hebrewName = signal('');
   protected readonly intro = signal('');
   protected readonly statut = signal<Statut>('DRAFT');
+  protected readonly publishedAt = signal('');
+  private readonly publishedAtLoaded = signal<string | null>(null);
+  protected readonly publishedLocked = computed(() => {
+    const p = this.publishedAtLoaded();
+    return !!p && new Date(p).getTime() <= Date.now();
+  });
   protected readonly sections = signal<FeteSection[]>([]);
   protected readonly catalog = signal<FeteCatalogEntry[]>([]);
   protected readonly busy = signal(false);
@@ -92,6 +112,8 @@ export class FeteEditor {
         this.hebrewName.set(f.hebrewName ?? '');
         this.intro.set(f.intro ?? '');
         this.statut.set(f.statut);
+        this.publishedAt.set(toLocalInput(f.publishedAt));
+        this.publishedAtLoaded.set(f.publishedAt);
         this.sections.set(f.sections ?? []);
       });
     });
@@ -124,7 +146,7 @@ export class FeteEditor {
     e.preventDefault();
     this.busy.set(true);
     this.error.set('');
-    const input = { name: this.name(), hebrewName: this.hebrewName(), intro: this.intro(), sections: this.sections(), statut: this.statut() };
+    const input = { name: this.name(), hebrewName: this.hebrewName(), intro: this.intro(), sections: this.sections(), statut: this.statut(), publishedAt: fromLocalInput(this.publishedAt()) };
     const id = this.id();
     const req = id ? this.api.updateFete(Number(id), input) : this.api.createFete(input);
     req.subscribe({
