@@ -45,4 +45,11 @@ public interface ArticleRepository extends JpaRepository<Article, Long> {
 
     @Query("SELECT a FROM Article a WHERE a.statut = 'PUBLISHED' AND a.publishedAt <= CURRENT_TIMESTAMP ORDER BY a.publishedAt DESC")
     List<Article> findAllPublished();
+
+    @Query("""
+            SELECT a FROM Article a JOIN FETCH a.author
+            WHERE a.serie = :serie AND a.statut = 'PUBLISHED' AND a.publishedAt <= CURRENT_TIMESTAMP
+            ORDER BY a.ordreSerie ASC, a.publishedAt ASC
+            """)
+    List<Article> findPublishedBySerie(@Param("serie") String serie);
 }
