@@ -33,15 +33,16 @@ const DEFAULT_LABELS = ['1re montée', '2e montée', '3e montée', '4e montée',
 
       @if (statut() === 'PUBLISHED') {
         <label for="pub">Date de parution</label>
-        <input id="pub" type="datetime-local" [value]="publishedAt()" [disabled]="publishedLocked()"
+        <input id="pub" type="datetime-local" [value]="publishedAt()" [disabled]="publishedLocked() && !overrideLock()"
                (input)="publishedAt.set($any($event.target).value)">
-        <p class="hint">
-          @if (publishedLocked()) {
-            Déjà parue le {{ publishedAtLoaded() | date: 'd MMM y, HH:mm' : undefined : 'fr' }} : cette date ne peut plus changer.
-          } @else {
-            Cette date devient définitive une fois passée. Gardez la date du jour pour publier tout de suite, ou avancez-la pour programmer la parution.
-          }
-        </p>
+        @if (publishedLocked() && !overrideLock()) {
+          <p class="hint">Déjà parue le {{ publishedAtLoaded() | date: 'd MMM y, HH:mm' : undefined : 'fr' }} : cette date ne peut plus changer.
+            <button type="button" class="link" (click)="unlock()">Corriger quand même</button></p>
+        } @else if (overrideLock()) {
+          <p class="hint warn">Correction activée : la nouvelle date sera enregistrée telle quelle, sans vérification.</p>
+        } @else {
+          <p class="hint">Cette date devient définitive une fois passée. Gardez la date du jour pour publier tout de suite, ou avancez-la pour programmer la parution.</p>
+        }
       }
 
       <label for="i">Résumé général (Markdown)</label>
@@ -70,6 +71,8 @@ const DEFAULT_LABELS = ['1re montée', '2e montée', '3e montée', '4e montée',
     .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
     @media (max-width: 700px) { .two { grid-template-columns: 1fr; } }
     .hint { margin: 6px 0 0; font-size: .85rem; color: var(--ink-muted); }
+    .hint.warn { color: var(--danger); }
+    .link { border: 0; background: none; padding: 0; margin-inline-start: 6px; color: var(--blue-strong); text-decoration: underline; cursor: pointer; font-size: inherit; font-family: inherit; }
     .aliyot-head { display: flex; justify-content: space-between; align-items: end; gap: 10px; flex-wrap: wrap; }
     .aliyah { margin-bottom: 12px; padding: 14px; }
     .line { display: flex; gap: 10px; margin-bottom: 10px; }
@@ -90,6 +93,7 @@ export class ParashaEditor {
     const p = this.publishedAtLoaded();
     return !!p && new Date(p).getTime() <= Date.now();
   });
+  protected readonly overrideLock = signal(false);
   protected readonly aliyot = signal<Aliyah[]>([]);
   protected readonly catalog = signal<CatalogEntry[]>([]);
   protected readonly busy = signal(false);
@@ -137,6 +141,12 @@ export class ParashaEditor {
     }
   }
 
+  /** \u00c9chappatoire volontaire pour corriger une date d\u00e9j\u00e0 fig\u00e9e (erreur de saisie, ou contenu touch\u00e9 par un bug pass\u00e9). */
+  protected unlock() {
+    if (!confirm('Cette date ne devrait normalement plus changer. Confirmer la correction ?')) return;
+    this.overrideLock.set(true);
+  }
+
   protected prefill() {
     this.aliyot.update((current) => [...current, ...DEFAULT_LABELS.slice(current.length).map((label) => ({ label, content: '' }))]);
   }
@@ -149,7 +159,7 @@ export class ParashaEditor {
     e.preventDefault();
     this.busy.set(true);
     this.error.set('');
-    const input = { name: this.name(), hebrewName: this.hebrewName(), intro: this.intro(), aliyot: this.aliyot(), statut: this.statut(), publishedAt: fromLocalInput(this.publishedAt()) };
+    const input = { name: this.name(), hebrewName: this.hebrewName(), intro: this.intro(), aliyot: this.aliyot(), statut: this.statut(), publishedAt: fromLocalInput(this.publishedAt()), confirmRedate: this.overrideLock() };
     const id = this.id();
     const req = id ? this.api.updateParasha(Number(id), input) : this.api.createParasha(input);
     req.subscribe({

@@ -34,15 +34,16 @@ import { renderMarkdown } from '../core/markdown';
 
       @if (statut() === 'PUBLISHED') {
         <label for="pub">Date de parution</label>
-        <input id="pub" type="datetime-local" [value]="publishedAt()" [disabled]="publishedLocked()"
+        <input id="pub" type="datetime-local" [value]="publishedAt()" [disabled]="publishedLocked() && !overrideLock()"
                (input)="publishedAt.set($any($event.target).value)">
-        <p class="hint">
-          @if (publishedLocked()) {
-            Déjà parue le {{ publishedAtLoaded() | date: 'd MMM y, HH:mm' : undefined : 'fr' }} : cette date ne peut plus changer.
-          } @else {
-            Cette date devient définitive une fois passée. Gardez la date du jour pour publier tout de suite, ou avancez-la pour programmer la parution.
-          }
-        </p>
+        @if (publishedLocked() && !overrideLock()) {
+          <p class="hint">Déjà parue le {{ publishedAtLoaded() | date: 'd MMM y, HH:mm' : undefined : 'fr' }} : cette date ne peut plus changer.
+            <button type="button" class="link" (click)="unlock()">Corriger quand même</button></p>
+        } @else if (overrideLock()) {
+          <p class="hint warn">Correction activée : la nouvelle date sera enregistrée telle quelle, sans vérification.</p>
+        } @else {
+          <p class="hint">Cette date devient définitive une fois passée. Gardez la date du jour pour publier tout de suite, ou avancez-la pour programmer la parution.</p>
+        }
       }
 
       <label for="serie">Série (parcours thématique)</label>
@@ -90,6 +91,7 @@ import { renderMarkdown } from '../core/markdown';
     .preview { min-height: 12rem; }
     .hint { margin: 6px 0 0; font-size: .85rem; color: var(--ink-muted); }
     .hint.warn { color: var(--danger); }
+    .link { border: 0; background: none; padding: 0; margin-inline-start: 6px; color: var(--blue-strong); text-decoration: underline; cursor: pointer; font-size: inherit; font-family: inherit; }
   `,
 })
 export class ArticleEditor {
@@ -109,6 +111,7 @@ export class ArticleEditor {
     const p = this.publishedAtLoaded();
     return !!p && new Date(p).getTime() <= Date.now();
   });
+  protected readonly overrideLock = signal(false);
   protected readonly serie = signal('');
   protected readonly ordreSerie = signal<number | null>(null);
   protected readonly tagIds = signal<number[]>([]);
@@ -150,6 +153,12 @@ export class ArticleEditor {
     }
   }
 
+  /** Échappatoire volontaire pour corriger une date déjà figée (erreur de saisie, ou contenu touché par un bug passé). */
+  protected unlock() {
+    if (!confirm('Cette date ne devrait normalement plus changer. Confirmer la correction ?')) return;
+    this.overrideLock.set(true);
+  }
+
   protected setOrdreSerie(value: string) {
     this.ordreSerie.set(value ? Number(value) : null);
   }
@@ -158,7 +167,7 @@ export class ArticleEditor {
     e.preventDefault();
     this.busy.set(true);
     this.error.set('');
-    const input = { title: this.title(), slug: this.slug().trim(), description: this.description().trim(), content: this.content(), statut: this.statut(), publishedAt: fromLocalInput(this.publishedAt()), serie: this.serie().trim(), ordreSerie: this.serie().trim() ? this.ordreSerie() : null, tagIds: this.tagIds(), commentsOpen: this.commentsOpen() };
+    const input = { title: this.title(), slug: this.slug().trim(), description: this.description().trim(), content: this.content(), statut: this.statut(), publishedAt: fromLocalInput(this.publishedAt()), confirmRedate: this.overrideLock(), serie: this.serie().trim(), ordreSerie: this.serie().trim() ? this.ordreSerie() : null, tagIds: this.tagIds(), commentsOpen: this.commentsOpen() };
     const id = this.id();
     const request = id ? this.api.updateArticle(Number(id), input) : this.api.createArticle(input);
     request.subscribe({
