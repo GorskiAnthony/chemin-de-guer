@@ -9,12 +9,25 @@ export const routes: Routes = [
   { path: 'paracha/:slug', loadComponent: () => import('./pages/parasha-page').then((m) => m.ParashaPage) },
   { path: 'fetes', title: 'Fêtes', loadComponent: () => import('./pages/fete-list').then((m) => m.FeteList) },
   { path: 'fetes/:slug', loadComponent: () => import('./pages/fete-page').then((m) => m.FetePage) },
+  { path: 'glossaire', title: 'Glossaire', loadComponent: () => import('./pages/glossaire').then((m) => m.Glossaire) },
   { path: 'admin/login', title: 'Connexion', loadComponent: () => import('./admin/login').then((m) => m.Login) },
   {
     path: 'admin',
     canActivate: [authGuard],
     title: 'Administration',
     loadComponent: () => import('./admin/dashboard').then((m) => m.Dashboard),
+  },
+  {
+    path: 'admin/parcours',
+    canActivate: [authGuard],
+    title: 'Parcours de conversion',
+    loadComponent: () => import('./admin/parcours-admin').then((m) => m.ParcoursAdmin),
+  },
+  {
+    path: 'admin/glossaire',
+    canActivate: [authGuard],
+    title: 'Glossaire',
+    loadComponent: () => import('./admin/glossaire-admin').then((m) => m.GlossaireAdmin),
   },
   {
     path: 'admin/statistiques',

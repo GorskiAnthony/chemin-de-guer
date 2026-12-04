@@ -3,7 +3,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Seo } from '../core/seo';
 import { SITE } from '../core/site';
-import { Api, Article, CalendarData, Fete, Parasha } from '../core/api';
+import { Api, Article, CalendarData, Etape, Fete, Parasha } from '../core/api';
 
 @Component({
   selector: 'app-home',
@@ -15,6 +15,29 @@ import { Api, Article, CalendarData, Fete, Parasha } from '../core/api';
       <h1>Chemin de Guer</h1>
       <p class="sub">Un parcours vers le judaïsme raconté pas à pas : les doutes, les rencontres, les étapes qui comptent.</p>
     </section>
+
+    @if (etapes().length) {
+      <section class="parcours" aria-labelledby="parcours-title">
+        <div class="head">
+          <p class="caption">Le chemin parcouru</p>
+          <h2 id="parcours-title">Mon parcours de conversion</h2>
+        </div>
+        <ol class="timeline">
+          @for (e of etapes(); track e.id) {
+            <li class="step reveal" [class.done]="e.statut === 'TERMINEE'" [class.current]="e.statut === 'EN_COURS'" [class.upcoming]="e.statut === 'A_VENIR'">
+              @if (e.statut === 'EN_COURS') {
+                <div class="bubble">
+                  <p class="bubble-label">Je suis ici</p>
+                  <p class="bubble-text">{{ e.description || e.titre }}</p>
+                </div>
+              }
+              <span class="dot">@if (e.statut === 'TERMINEE') { ✓ }</span>
+              <p class="step-title">{{ e.titre }}</p>
+            </li>
+          }
+        </ol>
+      </section>
+    }
 
     @if (cal(); as c) {
       <section class="week">
@@ -151,6 +174,29 @@ import { Api, Article, CalendarData, Fete, Parasha } from '../core/api';
     h1 { font-size: clamp(2.6rem, 7vw, 4.4rem); margin: 10px 0 0; letter-spacing: -.01em; }
     .sub { max-width: 52ch; margin: 16px auto 0; color: var(--ink-muted); font-size: 1.05rem; }
 
+    .parcours { margin-bottom: 48px; }
+    .parcours .head { text-align: center; border-bottom: none; display: block; margin-bottom: 36px; }
+    .parcours .head h2 { font-size: clamp(1.6rem, 4vw, 2.1rem); }
+    .timeline { list-style: none; margin: 0; padding: 132px 20px 8px; display: flex; overflow-x: auto; }
+    .step { position: relative; flex: 1 0 128px; min-width: 110px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+    .step:not(:last-child)::after { content: ''; position: absolute; top: 15px; left: 50%; width: 100%; height: 2px; background: var(--border-strong); }
+    .step.done:not(:last-child)::after { background: var(--gold); }
+    .dot { position: relative; z-index: 1; width: 32px; height: 32px; border-radius: 50%; display: flex;
+      align-items: center; justify-content: center; background: var(--surface); border: 2px solid var(--border-strong); color: var(--ink-muted); }
+    .step.done .dot { background: var(--gold); border-color: var(--gold); color: #fff; }
+    .step.current .dot { background: var(--blue-strong); border-color: var(--blue-strong);
+      box-shadow: 0 0 0 5px color-mix(in srgb, var(--blue-strong) 18%, transparent); animation: pulse 2.2s ease-in-out infinite; }
+    .step.upcoming .dot { opacity: .55; }
+    .step-title { margin: 12px 0 0; font-size: .85rem; max-width: 130px; color: var(--ink-muted); }
+    .step.done .step-title { color: var(--ink); }
+    .step.current .step-title { color: var(--blue-strong); font-weight: 700; }
+    .bubble { position: absolute; bottom: calc(100% + 16px); left: 50%; transform: translateX(-50%);
+      width: 220px; max-width: 72vw; background: var(--panel); color: #f3efe2; border-radius: 10px; padding: 12px 14px; box-shadow: 0 10px 24px rgba(0,0,0,.2); }
+    .bubble::after { content: ''; position: absolute; top: 100%; left: 50%; transform: translateX(-50%); border: 7px solid transparent; border-top-color: var(--panel); }
+    .bubble-label { margin: 0 0 4px; font: 600 .66rem var(--mono); letter-spacing: .07em; text-transform: uppercase; color: var(--panel-gold); }
+    .bubble-text { margin: 0; font-size: .86rem; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    @keyframes pulse { 50% { box-shadow: 0 0 0 9px color-mix(in srgb, var(--blue-strong) 10%, transparent); } }
+
     .week { display: grid; grid-template-columns: 1fr 1.25fr; gap: 20px; margin-bottom: 44px; }
     .today { grid-column: 1; position: relative; overflow: hidden; border-radius: 12px; padding: 30px 28px;
       background: var(--panel); color: #f3efe2; display: flex; flex-direction: column; justify-content: center; }
@@ -217,6 +263,7 @@ import { Api, Article, CalendarData, Fete, Parasha } from '../core/api';
 export class Home {
   private readonly api = inject(Api);
   protected readonly cal = signal<CalendarData | null>(null);
+  protected readonly etapes = signal<Etape[]>([]);
   protected readonly articles = signal<Article[]>([]);
   protected readonly parashot = signal<Parasha[]>([]);
   protected readonly fetes = signal<Fete[]>([]);
@@ -232,6 +279,7 @@ export class Home {
   constructor() {
     inject(Seo).set({ title: "Chemin de Guer · Journal d'un parcours de conversion au judaïsme", description: SITE.description, path: '/' });
     this.api.calendar().subscribe({ next: (c) => this.cal.set(c), error: () => this.cal.set(null) });
+    this.api.publicEtapes().subscribe({ next: (e) => this.etapes.set(e), error: () => {} });
     this.api.publicArticles().subscribe({ next: (a) => this.articles.set(a.slice(0, 3)), error: () => {} });
     this.api.publicParashot().subscribe({ next: (p) => this.parashot.set(p), error: () => {} });
     this.api.publicFetes().subscribe({ next: (f) => this.fetes.set(f), error: () => {} });

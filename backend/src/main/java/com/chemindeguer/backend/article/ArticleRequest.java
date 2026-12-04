@@ -13,8 +13,12 @@ public record ArticleRequest(
         @Size(max = 300) String description,
         @NotBlank @Size(max = 100_000) String content,
         StatutArticle statut,
-        /** Date de parution souhaitée (programmation). Ignorée si l'article est déjà paru. */
+        /** Date de parution souhaitée (programmation). Ignorée si l'article est déjà paru, sauf confirmRedate. */
         Instant publishedAt,
+        /** Confirme la correction d'une date de parution déjà figée (erreur de saisie ou bug antérieur). */
+        Boolean confirmRedate,
+        @Size(max = 100) String serie,
+        Integer ordreSerie,
         List<Long> tagIds,
         Boolean commentsOpen) {
 }

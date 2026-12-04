@@ -86,7 +86,7 @@ public class ParashaService {
                     .forEach(a -> p.getAliyot().add(new Aliyah(a.label(), a.content())));
         }
         StatutArticle statut = r.statut() == null ? StatutArticle.DRAFT : r.statut();
-        p.setPublishedAt(Publication.resolve(p.getPublishedAt(), r.publishedAt(), statut));
+        p.setPublishedAt(Publication.resolve(p.getPublishedAt(), r.publishedAt(), statut, Boolean.TRUE.equals(r.confirmRedate())));
         p.setStatut(statut);
         p.setUpdatedAt(Instant.now());
         return ParashaResponse.from(repository.save(p));

@@ -22,8 +22,10 @@ public final class FeteDtos {
             @Size(max = 50_000) String intro,
             @Valid @Size(max = 15) List<SectionDto> sections,
             StatutArticle statut,
-            /** Date de parution souhaitée (programmation). Ignorée si la fête est déjà parue. */
-            Instant publishedAt) {
+            /** Date de parution souhaitée (programmation). Ignorée si la fête est déjà parue, sauf confirmRedate. */
+            Instant publishedAt,
+            /** Confirme la correction d'une date de parution déjà figée (erreur de saisie ou bug antérieur). */
+            Boolean confirmRedate) {
     }
 
     /** nextDate : prochaine occurrence calculée à partir du calendrier hébraïque (null si inconnue). */

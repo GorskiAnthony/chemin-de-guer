@@ -1,7 +1,8 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { Api, Article, Comment } from '../core/api';
+import { Api, Article, Comment, Terme } from '../core/api';
+import { linkGlossaryTerms } from '../core/glossary-link';
 import { renderMarkdown } from '../core/markdown';
 import { Seo } from '../core/seo';
 import { SITE } from '../core/site';
@@ -29,6 +30,21 @@ import { Share } from './share';
           }
           <div>@for (t of a.tags; track t.id) { <span class="tag">#{{ t.name }}</span> }</div>
         </header>
+
+        @if (a.serie && serie().length > 1) {
+          <nav class="serie" aria-label="Parcours">
+            <p class="serie-title">Parcours « {{ a.serie }} » · étape {{ serieIndex() + 1 }}/{{ serie().length }}</p>
+            <ol>
+              @for (s of serie(); track s.id) {
+                <li [class.current]="s.id === a.id">
+                  @if (s.id === a.id) { <span>{{ s.title }}</span> }
+                  @else { <a [routerLink]="['/articles', s.slug ?? s.id]">{{ s.title }}</a> }
+                </li>
+              }
+            </ol>
+          </nav>
+        }
+
         <div class="body" [innerHTML]="html()"></div>
         <app-share [path]="'/articles/' + (a.slug ?? a.id)" [title]="a.title" />
       </article>
@@ -77,6 +93,12 @@ import { Share } from './share';
     section { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--border); }
     section h2 { font-size: 1.5rem; }
     .rel { margin: .4rem 0; font: 600 1.05rem var(--serif); }
+    .serie { margin: 1.5rem 0; padding: 14px 18px; border-left: 3px solid var(--gold); background: var(--panel-soft, var(--panel)); border-radius: 6px; }
+    .serie-title { margin: 0 0 6px; font-size: .85rem; font-weight: 600; color: var(--ink-muted); }
+    .serie ol { margin: 0; padding-inline-start: 1.2rem; }
+    .serie li { margin: 2px 0; }
+    .serie li.current { font-weight: 600; }
+    .serie li.current span { color: var(--blue-strong); }
     .form { margin-top: 1.5rem; }
     .closed { margin-top: 1.5rem; color: var(--ink-muted); }
     .form h3 { margin: 0; }
@@ -93,9 +115,16 @@ export class ArticlePage {
 
   protected readonly article = signal<Article | null>(null);
   protected readonly related = signal<Article[]>([]);
+  protected readonly serie = signal<Article[]>([]);
+  protected readonly serieIndex = computed(() => this.serie().findIndex((s) => s.id === this.article()?.id));
   protected readonly comments = signal<Comment[]>([]);
   protected readonly notFound = signal(false);
-  protected readonly html = computed(() => renderMarkdown(this.article()?.content ?? ''));
+  protected readonly glossaryTerms = signal<Terme[]>([]);
+  protected readonly html = computed(() => {
+    const rendered = renderMarkdown(this.article()?.content ?? '');
+    const terms = this.glossaryTerms();
+    return terms.length ? linkGlossaryTerms(rendered, terms) : rendered;
+  });
   protected readonly readingTime = computed(() => Math.max(1, Math.round((this.article()?.content ?? '').split(/\s+/).length / 200)));
   protected readonly updated = computed(() => {
     const a = this.article();
@@ -110,6 +139,7 @@ export class ArticlePage {
   protected readonly failed = signal('');
 
   constructor() {
+    this.api.publicGlossaire().subscribe({ next: (t) => this.glossaryTerms.set(t), error: () => {} });
     effect(() => {
       const key = this.slug();
       this.notFound.set(false);
@@ -129,6 +159,11 @@ export class ArticlePage {
             type: 'article',
           });
           this.api.related(a.id).subscribe({ next: (r) => this.related.set(r), error: () => this.related.set([]) });
+          if (a.serie) {
+            this.api.serie(a.id).subscribe({ next: (s) => this.serie.set(s), error: () => this.serie.set([]) });
+          } else {
+            this.serie.set([]);
+          }
           this.loadComments(a.id);
         },
         error: () => { this.notFound.set(true); this.seo.set({ title: `Article introuvable · ${SITE.name}`, description: 'Cet article n’existe pas.', path: '/articles', noindex: true }); },

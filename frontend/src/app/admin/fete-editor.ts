@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { Api, FeteCatalogEntry, FeteSection, Statut } from '../core/api';
@@ -13,7 +14,7 @@ const DEFAULT_SECTIONS = [
 
 @Component({
   selector: 'app-fete-editor',
-  imports: [RouterLink],
+  imports: [RouterLink, DatePipe],
   template: `
     <a routerLink="/admin">← Retour</a>
     <h1>{{ id() ? 'Modifier la fête' : 'Nouvelle fête' }}</h1>
@@ -32,22 +33,23 @@ const DEFAULT_SECTIONS = [
       <p class="hint">Choisissez un nom de la liste pour que la fête soit classée automatiquement, et reliée au calendrier de l'accueil avec sa prochaine date. Un autre nom est accepté (catégorie « Autres »).</p>
 
       <label for="s">Statut</label>
-      <select id="s" [value]="statut()" (change)="statut.set($any($event.target).value)">
+      <select id="s" [value]="statut()" (change)="onStatutChange($any($event.target).value)">
         <option value="DRAFT">Brouillon</option>
         <option value="PUBLISHED">Publié</option>
       </select>
 
       @if (statut() === 'PUBLISHED') {
         <label for="pub">Date de parution</label>
-        <input id="pub" type="datetime-local" [value]="publishedAt()" [disabled]="publishedLocked()"
+        <input id="pub" type="datetime-local" [value]="publishedAt()" [disabled]="publishedLocked() && !overrideLock()"
                (input)="publishedAt.set($any($event.target).value)">
-        <p class="hint">
-          @if (publishedLocked()) {
-            Déjà parue : cette date ne peut plus changer.
-          } @else {
-            Laissez vide pour publier immédiatement à l'enregistrement, ou choisissez une date future pour programmer la parution.
-          }
-        </p>
+        @if (publishedLocked() && !overrideLock()) {
+          <p class="hint">Déjà parue le {{ publishedAtLoaded() | date: 'd MMM y, HH:mm' : undefined : 'fr' }} : cette date ne peut plus changer.
+            <button type="button" class="link" (click)="unlock()">Corriger quand même</button></p>
+        } @else if (overrideLock()) {
+          <p class="hint warn">Correction activée : la nouvelle date sera enregistrée telle quelle, sans vérification.</p>
+        } @else {
+          <p class="hint">Cette date devient définitive une fois passée. Gardez la date du jour pour publier tout de suite, ou avancez-la pour programmer la parution.</p>
+        }
       }
 
       <label for="i">Résumé général (Markdown)</label>
@@ -76,6 +78,8 @@ const DEFAULT_SECTIONS = [
     .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
     @media (max-width: 700px) { .two { grid-template-columns: 1fr; } }
     .hint { margin: 6px 0 0; font-size: .85rem; color: var(--ink-muted); }
+    .hint.warn { color: var(--danger); }
+    .link { border: 0; background: none; padding: 0; margin-inline-start: 6px; color: var(--blue-strong); text-decoration: underline; cursor: pointer; font-size: inherit; font-family: inherit; }
     .head { display: flex; justify-content: space-between; align-items: end; gap: 10px; flex-wrap: wrap; }
     .part { margin-bottom: 12px; padding: 14px; }
     .line { display: flex; gap: 10px; margin-bottom: 10px; }
@@ -91,11 +95,12 @@ export class FeteEditor {
   protected readonly intro = signal('');
   protected readonly statut = signal<Statut>('DRAFT');
   protected readonly publishedAt = signal('');
-  private readonly publishedAtLoaded = signal<string | null>(null);
+  protected readonly publishedAtLoaded = signal<string | null>(null);
   protected readonly publishedLocked = computed(() => {
     const p = this.publishedAtLoaded();
     return !!p && new Date(p).getTime() <= Date.now();
   });
+  protected readonly overrideLock = signal(false);
   protected readonly sections = signal<FeteSection[]>([]);
   protected readonly catalog = signal<FeteCatalogEntry[]>([]);
   protected readonly busy = signal(false);
@@ -131,6 +136,20 @@ export class FeteEditor {
 
   private norm(s: string) { return s.trim().toLowerCase().replace(/[\u2018\u2019']/g, ''); }
 
+  /** En passant en publi\u00e9, affiche tout de suite une date concr\u00e8te (maintenant) plut\u00f4t qu'un champ vide ambigu. */
+  protected onStatutChange(value: Statut) {
+    this.statut.set(value);
+    if (value === 'PUBLISHED' && !this.publishedAt()) {
+      this.publishedAt.set(toLocalInput(new Date().toISOString()));
+    }
+  }
+
+  /** \u00c9chappatoire volontaire pour corriger une date d\u00e9j\u00e0 fig\u00e9e (erreur de saisie, ou contenu touch\u00e9 par un bug pass\u00e9). */
+  protected unlock() {
+    if (!confirm('Cette date ne devrait normalement plus changer. Confirmer la correction ?')) return;
+    this.overrideLock.set(true);
+  }
+
   protected prefill() {
     this.sections.update((current) => [
       ...current,
@@ -146,7 +165,7 @@ export class FeteEditor {
     e.preventDefault();
     this.busy.set(true);
     this.error.set('');
-    const input = { name: this.name(), hebrewName: this.hebrewName(), intro: this.intro(), sections: this.sections(), statut: this.statut(), publishedAt: fromLocalInput(this.publishedAt()) };
+    const input = { name: this.name(), hebrewName: this.hebrewName(), intro: this.intro(), sections: this.sections(), statut: this.statut(), publishedAt: fromLocalInput(this.publishedAt()), confirmRedate: this.overrideLock() };
     const id = this.id();
     const req = id ? this.api.updateFete(Number(id), input) : this.api.createFete(input);
     req.subscribe({

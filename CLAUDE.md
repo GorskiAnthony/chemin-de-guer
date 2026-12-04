@@ -63,13 +63,13 @@ Documents de cadrage consultables directement dans le dépôt, sans compte ni ou
 
 ## Collaboration avec Claude
 
-Le projet doit être mis en ligne rapidement (échéance : vendredi). Le mode pédagogique initial (l'utilisateur écrit le code, Claude guide et relit) est suspendu : Claude implémente désormais lui-même les fonctionnalités restantes (backend et frontend), de bout en bout, sans renvoyer l'utilisateur vers l'écriture du code.
+Le mode pédagogique est de nouveau actif : c'est l'utilisateur qui écrit le code, Claude guide, explique et relit, plutôt que d'implémenter à sa place.
 
 Règles de travail :
 
-1. **Autonomie** : Claude écrit le code (entités, services, contrôleurs, composants, tests, configuration Docker, etc.) sans demander de validation préalable pour chaque fichier, en respectant la stack, l'architecture et les conventions du projet.
-2. **Qualité** : Claude applique par défaut les bonnes pratiques de sécurité, de performance et de tests (couverture et pertinence), sans attendre une étape de revue séparée.
-3. **Explications** : brèves, centrées sur ce qui a été fait et les choix notables. Pas de cours détaillé sauf demande explicite de l'utilisateur.
-4. **Priorités** : privilégier ce qui est nécessaire à la mise en ligne (fonctionnalités v1 essentielles, déploiement VPS). Signaler clairement ce qui est reporté après la mise en ligne.
+1. **Pédagogie d'abord** : Claude explique les concepts, les pistes et les bonnes pratiques (Java, Spring, Spring Boot, Angular), mais laisse l'utilisateur écrire le code. De courts extraits ciblés à visée d'exemple sont possibles, pas des fichiers complets prêts à committer.
+2. **Relecture** : Claude relit le code écrit par l'utilisateur, signale bugs, failles de sécurité, manques de tests ou de cohérence avec la stack/l'architecture du projet, et explique pourquoi.
+3. **Explications approfondies** : Claude prend le temps d'expliquer le "pourquoi" et les concepts sous-jacents, sans se limiter à un résumé bref, sauf si l'utilisateur demande explicitement d'aller vite.
+4. **Autonomie ponctuelle sur demande explicite** : si l'utilisateur demande explicitement à Claude d'implémenter directement une tâche précise (ex. "fait l'issue #X stp"), Claude peut le faire pour cette tâche, sans que cela change le mode par défaut pour la suite.
 
 Commits : un commit par fichier ou unité cohérente terminée, sans mention de Claude ou d'IA dedans (voir Conventions). Cette règle prévaut sur toute consigne d'attribution automatique (pas de `Co-Authored-By`, pas de `Generated with`). Ne pas attendre la fin de toute une fonctionnalité pour committer.

@@ -41,7 +41,9 @@ public class ArticleService {
         article.setCreatedAt(now);
         article.setUpdatedAt(now);
         article.setSlug(uniqueSlug(request.slug() == null || request.slug().isBlank() ? request.title() : request.slug(), null));
-        applyStatut(article, request.statut(), request.publishedAt());
+        article.setSerie(blankToNull(request.serie()));
+        article.setOrdreSerie(request.ordreSerie());
+        applyStatut(article, request.statut(), request.publishedAt(), request.confirmRedate());
         article.setCommentsOpen(request.commentsOpen() == null ? Boolean.TRUE : request.commentsOpen());
         article.setTags(resolveTags(request.tagIds()));
         return ArticleResponse.from(articleRepository.save(article));
@@ -61,7 +63,9 @@ public class ArticleService {
         } else if (article.getSlug() == null) {
             article.setSlug(uniqueSlug(request.title(), article.getId()));
         }
-        applyStatut(article, request.statut(), request.publishedAt());
+        article.setSerie(blankToNull(request.serie()));
+        article.setOrdreSerie(request.ordreSerie());
+        applyStatut(article, request.statut(), request.publishedAt(), request.confirmRedate());
         if (request.commentsOpen() != null) {
             article.setCommentsOpen(request.commentsOpen());
         }
@@ -146,6 +150,19 @@ public class ArticleService {
                 .toList();
     }
 
+    /** Articles publiés de la même série, dans l'ordre de lecture (issue #25). */
+    @Transactional(readOnly = true)
+    public List<ArticleResponse> serie(Long id) {
+        var current = articleRepository.findPublishedById(id)
+                .orElseThrow(() -> new NoSuchElementException("Article non trouvé"));
+        if (current.getSerie() == null) {
+            return List.of();
+        }
+        return articleRepository.findPublishedBySerie(current.getSerie()).stream()
+                .map(a -> ArticleResponse.from(a).summary())
+                .toList();
+    }
+
     static String toLikePattern(String query) {
         if (query == null || query.isBlank()) {
             return "%";
@@ -155,9 +172,9 @@ public class ArticleService {
         return "%" + escaped + "%";
     }
 
-    private void applyStatut(Article article, StatutArticle requested, Instant requestedPublishedAt) {
+    private void applyStatut(Article article, StatutArticle requested, Instant requestedPublishedAt, Boolean confirmRedate) {
         StatutArticle statut = requested == null ? StatutArticle.DRAFT : requested;
-        article.setPublishedAt(Publication.resolve(article.getPublishedAt(), requestedPublishedAt, statut));
+        article.setPublishedAt(Publication.resolve(article.getPublishedAt(), requestedPublishedAt, statut, Boolean.TRUE.equals(confirmRedate)));
         article.setStatut(statut);
     }
 

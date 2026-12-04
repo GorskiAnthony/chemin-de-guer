@@ -17,11 +17,13 @@ export interface Article {
   createdAt: string;
   updatedAt: string;
   publishedAt: string | null;
+  serie: string | null;
+  ordreSerie: number | null;
   tags: TagRef[];
   commentsOpen: boolean;
 }
 
-export interface ArticleInput { title: string; slug: string; description: string; content: string; statut: Statut; publishedAt: string | null; tagIds: number[]; commentsOpen: boolean; }
+export interface ArticleInput { title: string; slug: string; description: string; content: string; statut: Statut; publishedAt: string | null; confirmRedate: boolean; serie: string; ordreSerie: number | null; tagIds: number[]; commentsOpen: boolean; }
 export interface Settings { commentsEnabled: boolean; }
 
 export interface Comment {
@@ -49,7 +51,7 @@ export interface Parasha {
   intro: string | null; aliyot: Aliyah[] | null; statut: Statut; createdAt: string; updatedAt: string;
   publishedAt: string | null;
 }
-export interface ParashaInput { name: string; hebrewName: string; intro: string; aliyot: Aliyah[]; statut: Statut; publishedAt: string | null; }
+export interface ParashaInput { name: string; hebrewName: string; intro: string; aliyot: Aliyah[]; statut: Statut; publishedAt: string | null; confirmRedate: boolean; }
 export interface CatalogEntry { name: string; hebrew: string; book: string; position: number; }
 
 export interface FeteSection { label: string | null; content: string | null; }
@@ -60,8 +62,15 @@ export interface Fete {
   /** Prochaine occurrence de la fête (AAAA-MM-JJ), calculée à partir du calendrier hébraïque. */
   nextDate: string | null;
 }
-export interface FeteInput { name: string; hebrewName: string; intro: string; sections: FeteSection[]; statut: Statut; publishedAt: string | null; }
+export interface FeteInput { name: string; hebrewName: string; intro: string; sections: FeteSection[]; statut: Statut; publishedAt: string | null; confirmRedate: boolean; }
 export interface FeteCatalogEntry { name: string; hebrew: string; category: string; position: number; }
+
+export type StatutEtape = 'TERMINEE' | 'EN_COURS' | 'A_VENIR';
+export interface Etape { id: number; titre: string; description: string | null; statut: StatutEtape; position: number; }
+export interface EtapeInput { titre: string; description: string; statut: StatutEtape; position: number | null; }
+
+export interface Terme { id: number; terme: string; termeHebreu: string | null; slug: string; definition: string; }
+export interface TermeInput { terme: string; termeHebreu: string; definition: string; }
 
 export interface CalendarData {
   hebrewDate: string | null;
@@ -87,6 +96,7 @@ export class Api {
   /** `key` : slug ou, pour les anciens liens, identifiant numérique. */
   publicArticle(key: string) { return this.http.get<Article>(`/api/public/articles/${encodeURIComponent(key)}`); }
   related(id: number) { return this.http.get<Article[]>(`/api/public/articles/${id}/related`); }
+  serie(id: number) { return this.http.get<Article[]>(`/api/public/articles/${id}/serie`); }
   publicTags() { return this.http.get<TagRef[]>('/api/public/tags'); }
   comments(articleId: number) { return this.http.get<Comment[]>(`/api/public/articles/${articleId}/comments`); }
   postComment(articleId: number, body: { authorName: string; content: string; website: string }) {
@@ -101,6 +111,8 @@ export class Api {
   publicFete(slug: string) { return this.http.get<Fete>(`/api/public/fetes/${slug}`); }
   feteCatalog() { return this.http.get<FeteCatalogEntry[]>('/api/public/fetes/catalog'); }
   parashaCatalog() { return this.http.get<CatalogEntry[]>('/api/public/parashot/catalog'); }
+  publicEtapes() { return this.http.get<Etape[]>('/api/public/parcours'); }
+  publicGlossaire() { return this.http.get<Terme[]>('/api/public/glossaire'); }
 
   // Auth
   login(email: string, password: string) { return this.http.post<void>('/api/auth/login', { email, password }); }
@@ -129,6 +141,14 @@ export class Api {
   createFete(f: FeteInput) { return this.http.post<Fete>('/api/fetes', f); }
   updateFete(id: number, f: FeteInput) { return this.http.put<Fete>(`/api/fetes/${id}`, f); }
   deleteFete(id: number) { return this.http.delete<void>(`/api/fetes/${id}`); }
+  adminGlossaire() { return this.http.get<Terme[]>('/api/glossaire'); }
+  createTerme(t: TermeInput) { return this.http.post<Terme>('/api/glossaire', t); }
+  updateTerme(id: number, t: TermeInput) { return this.http.put<Terme>(`/api/glossaire/${id}`, t); }
+  deleteTerme(id: number) { return this.http.delete<void>(`/api/glossaire/${id}`); }
+  adminEtapes() { return this.http.get<Etape[]>('/api/parcours'); }
+  createEtape(e: EtapeInput) { return this.http.post<Etape>('/api/parcours', e); }
+  updateEtape(id: number, e: EtapeInput) { return this.http.put<Etape>(`/api/parcours/${id}`, e); }
+  deleteEtape(id: number) { return this.http.delete<void>(`/api/parcours/${id}`); }
   adminComments() { return this.http.get<Comment[]>('/api/comments'); }
   approveComment(id: number) { return this.http.post<void>(`/api/comments/${id}/approve`, {}); }
   deleteComment(id: number) { return this.http.delete<void>(`/api/comments/${id}`); }

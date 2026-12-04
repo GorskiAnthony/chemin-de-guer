@@ -45,6 +45,13 @@ public class Article {
 
     private Instant publishedAt;
 
+    /** Nom du parcours thématique auquel appartient l'article (facultatif). */
+    @Column(length = 100)
+    private String serie;
+
+    /** Position de l'article au sein de sa série, pour un ordre de lecture précis. */
+    private Integer ordreSerie;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private StatutArticle statut;
