@@ -17,6 +17,9 @@
   --panel-gold: #f1e3bd; /* texte doré sur panneau, identique dans les deux thèmes */
   --gold-soft: #f1e3bd;
   --danger: #a32d2d;
+  /* Accents de la refonte accueil/parcours : terracotta pour "en cours", vert pour varier un seul panneau */
+  --terracotta: #b14a24;
+  --teal: #2f6e5a;
   --shadow: 0 1px 2px rgba(27, 38, 53, 0.08), 0 10px 28px rgba(27, 38, 53, 0.08);
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --serif: "Frank Ruhl Libre", Georgia, serif;
@@ -41,6 +44,8 @@
     --panel: #1a3a66;
     --gold-soft: #2c2512;
     --danger: #e08585;
+    --terracotta: #e2805a;
+    --teal: #4fae8d;
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 10px 28px rgba(0, 0, 0, 0.4);
   }
 }
@@ -127,8 +132,11 @@ button.tag { cursor: pointer; &:active { transform: scale(0.96); } &.on { backgr
 /* Cartes */
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 20px 22px; box-shadow: var(--shadow); }
 .article-card {
-  display: flex; flex-direction: column; overflow: hidden; padding: 0;
-  .stripe-card { height: 4px; background: linear-gradient(90deg, var(--blue), var(--gold)); }
+  display: flex; flex-direction: column; overflow: hidden; padding: 0; box-shadow: none;
+  .stripe-card { height: 3px; background: var(--blue); }
+  /* Trois couleurs qui se succèdent d'une carte à l'autre, plutôt qu'une bande dégradée identique partout */
+  &:nth-of-type(3n+2) .stripe-card { background: var(--gold); }
+  &:nth-of-type(3n) .stripe-card { background: var(--terracotta); }
   .body { padding: 20px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
   h3 { margin: 0; font-size: 1.3rem; a { color: inherit; text-decoration: none; } }
   p { margin: 0; color: var(--ink-muted); font-size: .92rem; flex: 1; }
@@ -161,6 +169,7 @@ button.tag { cursor: pointer; &:active { transform: scale(0.96); } &.on { backgr
   .reveal { transform: none; animation-duration: 150ms; animation-delay: 0ms !important; }
   .btn:active, button.tag:active { transform: none; }
   .article-card:hover, .article-card:active { transform: none; }
+  .track-fill { transition: none; }
 }
 
 /* Feuille de lecture : fond clair uni et marges généreuses pour tout texte long (articles, paracha, fêtes) */

@@ -10,32 +10,37 @@ import { Api, Article, CalendarData, Etape, Fete, Parasha } from '../core/api';
   imports: [RouterLink, DatePipe],
   template: `
     <section class="hero">
-      <p class="he">גר</p>
-      <p class="caption">Journal de conversion</p>
-      <h1>Chemin de Guer</h1>
-      <p class="sub">Un parcours vers le judaïsme raconté pas à pas : les doutes, les rencontres, les étapes qui comptent.</p>
+      <div class="hero-text">
+        <p class="eyebrow"><span class="dash" aria-hidden="true">—</span> Journal de conversion</p>
+        <h1>Chemin de Guer</h1>
+        <p class="sub">Un parcours vers le judaïsme raconté pas à pas : les doutes, les rencontres, les étapes qui comptent.</p>
+      </div>
+      <div class="hero-panel" aria-hidden="true"><span class="he-mark">גר</span></div>
     </section>
 
     @if (etapes().length) {
       <section class="parcours" aria-labelledby="parcours-title">
-        <div class="head">
+        <div class="head-flat">
           <p class="caption">Le chemin parcouru</p>
           <h2 id="parcours-title">Mon parcours de conversion</h2>
         </div>
-        <ol class="timeline">
-          @for (e of etapes(); track e.id) {
-            <li class="step reveal" [class.done]="e.statut === 'TERMINEE'" [class.current]="e.statut === 'EN_COURS'" [class.upcoming]="e.statut === 'A_VENIR'">
-              @if (e.statut === 'EN_COURS') {
-                <div class="bubble">
-                  <p class="bubble-label">Je suis ici</p>
-                  <p class="bubble-text">{{ e.description || e.titre }}</p>
-                </div>
+        <div class="track-wrap">
+          <div class="track-scroll">
+            <div class="track"><div class="track-fill" [style.width.%]="timelineProgress()"></div></div>
+            <ol class="timeline">
+              @for (e of etapes(); track e.id) {
+                <li class="step reveal" [class.done]="e.statut === 'TERMINEE'" [class.current]="e.statut === 'EN_COURS'" [class.upcoming]="e.statut === 'A_VENIR'">
+                  <span class="tick" aria-hidden="true"></span>
+                  <p class="step-title">{{ e.titre }}</p>
+                  @if (e.statut === 'EN_COURS') {
+                    <span class="tag-current">En cours</span>
+                    <p class="step-desc">{{ e.description || e.titre }}</p>
+                  }
+                </li>
               }
-              <span class="dot">@if (e.statut === 'TERMINEE') { ✓ }</span>
-              <p class="step-title">{{ e.titre }}</p>
-            </li>
-          }
-        </ol>
+            </ol>
+          </div>
+        </div>
       </section>
     }
 
@@ -169,47 +174,56 @@ import { Api, Article, CalendarData, Etape, Fete, Parasha } from '../core/api';
     </section>
   `,
   styles: `
-    .hero { text-align: center; padding: 44px 0 30px; }
-    .he { font: 400 1.3rem var(--serif); color: var(--gold-ink); margin: 0 0 6px; }
-    h1 { font-size: clamp(2.6rem, 7vw, 4.4rem); margin: 10px 0 0; letter-spacing: -.01em; }
-    .sub { max-width: 52ch; margin: 16px auto 0; color: var(--ink-muted); font-size: 1.05rem; }
+    .hero { display: grid; grid-template-columns: 1.15fr 1fr; align-items: stretch; min-height: 280px; margin-bottom: 8px; }
+    .hero-text { padding: 44px 36px 44px 0; display: flex; flex-direction: column; justify-content: center; }
+    .eyebrow { margin: 0 0 16px; font: 700 .78rem var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--blue-strong); }
+    .eyebrow .dash { color: var(--gold-ink); }
+    h1 { font-size: clamp(2.6rem, 6vw, 3.8rem); margin: 0; letter-spacing: -.01em; line-height: 1.08; }
+    .sub { max-width: 46ch; margin: 20px 0 0; color: var(--ink-muted); font-size: 1.05rem; line-height: 1.7; }
+    .hero-panel { background: var(--panel); clip-path: polygon(14% 0, 100% 0, 100% 100%, 0 100%);
+      display: flex; align-items: center; justify-content: center; }
+    .he-mark { font: 400 9rem var(--serif); color: var(--panel-gold); transform: rotate(-4deg); line-height: 1; }
+    @media (max-width: 760px) {
+      .hero { grid-template-columns: 1fr; min-height: 0; }
+      .hero-text { padding: 36px 0 20px; text-align: center; }
+      .sub { margin-inline: auto; }
+      .hero-panel { clip-path: none; min-height: 140px; border-radius: 12px; }
+      .he-mark { font-size: 5rem; }
+    }
 
     .parcours { margin-bottom: 48px; }
-    .parcours .head { text-align: center; border-bottom: none; display: block; margin-bottom: 36px; }
-    .parcours .head h2 { font-size: clamp(1.6rem, 4vw, 2.1rem); }
-    .timeline { list-style: none; margin: 0; padding: 132px 20px 8px; display: flex; overflow-x: auto; }
-    .step { position: relative; flex: 1 0 128px; min-width: 110px; display: flex; flex-direction: column; align-items: center; text-align: center; }
-    .step:not(:last-child)::after { content: ''; position: absolute; top: 15px; left: 50%; width: 100%; height: 2px; background: var(--border-strong); }
-    .step.done:not(:last-child)::after { background: var(--gold); }
-    .dot { position: relative; z-index: 1; width: 32px; height: 32px; border-radius: 50%; display: flex;
-      align-items: center; justify-content: center; background: var(--surface); border: 2px solid var(--border-strong); color: var(--ink-muted); }
-    .step.done .dot { background: var(--gold); border-color: var(--gold); color: #fff; }
-    .step.current .dot { background: var(--blue-strong); border-color: var(--blue-strong);
-      box-shadow: 0 0 0 5px color-mix(in srgb, var(--blue-strong) 18%, transparent); animation: pulse 2.2s ease-in-out infinite; }
-    .step.upcoming .dot { opacity: .55; }
-    .step-title { margin: 12px 0 0; font-size: .85rem; max-width: 130px; color: var(--ink-muted); }
-    .step.done .step-title { color: var(--ink); }
-    .step.current .step-title { color: var(--blue-strong); font-weight: 700; }
-    .bubble { position: absolute; bottom: calc(100% + 16px); left: 50%; transform: translateX(-50%);
-      width: 220px; max-width: 72vw; background: var(--panel); color: #f3efe2; border-radius: 10px; padding: 12px 14px; box-shadow: 0 10px 24px rgba(0,0,0,.2); }
-    .bubble::after { content: ''; position: absolute; top: 100%; left: 50%; transform: translateX(-50%); border: 7px solid transparent; border-top-color: var(--panel); }
-    .bubble-label { margin: 0 0 4px; font: 600 .66rem var(--mono); letter-spacing: .07em; text-transform: uppercase; color: var(--panel-gold); }
-    .bubble-text { margin: 0; font-size: .86rem; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-    @keyframes pulse { 50% { box-shadow: 0 0 0 9px color-mix(in srgb, var(--blue-strong) 10%, transparent); } }
+    .head-flat { margin-bottom: 44px; }
+    .head-flat h2 { margin: 6px 0 0; font-size: clamp(1.6rem, 4vw, 2.1rem); }
+    .track-wrap { position: relative; padding-top: 7px; overflow-x: auto; }
+    /* Largeur plancher : la barre et les étapes défilent ensemble d'un seul bloc sous cette largeur */
+    .track-scroll { min-width: 660px; }
+    .track { height: 8px; border-radius: 999px; background: var(--gold-soft); overflow: hidden; }
+    .track-fill { height: 100%; border-radius: 999px; background: var(--blue-strong); transition: width 300ms var(--ease-out); }
+    .timeline { list-style: none; margin: -7px 0 0; padding: 0; display: flex; }
+    .step { flex: 1 0 110px; min-width: 100px; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 6px; }
+    .tick { width: 4px; height: 22px; border-radius: 2px; background: var(--border-strong); margin-bottom: 14px; }
+    .step.done .tick { background: var(--blue-strong); }
+    .step.current .tick { width: 5px; height: 26px; background: var(--terracotta); }
+    .step-title { margin: 0; font-size: .85rem; color: var(--ink-muted); }
+    .step.done .step-title { color: var(--ink); font-weight: 600; }
+    .step.current .step-title { color: var(--blue-strong); font-weight: 700; font-size: .9rem; margin-bottom: 6px; }
+    /* Teinte fixe : garde un texte blanc lisible dans les deux thèmes (--terracotta s'éclaircit en sombre) */
+    .tag-current { display: inline-block; margin-bottom: 6px; font: 600 .62rem var(--mono); letter-spacing: .07em;
+      text-transform: uppercase; color: #fff; background: #9c3d1f; border-radius: 4px; padding: 3px 8px; }
+    .step-desc { margin: 0; font-size: .78rem; color: var(--ink-muted); line-height: 1.5; }
 
     .week { display: grid; grid-template-columns: 1fr 1.25fr; gap: 20px; margin-bottom: 44px; }
-    .today { grid-column: 1; position: relative; overflow: hidden; border-radius: 12px; padding: 30px 28px;
+    .today { grid-column: 1; border-radius: 12px; border-top: 4px solid var(--gold); padding: 30px 28px;
       background: var(--panel); color: #f3efe2; display: flex; flex-direction: column; justify-content: center; }
-    .today::before { content: ""; position: absolute; inset: 0;
-      background: repeating-linear-gradient(135deg, rgba(255,255,255,.04) 0 10px, transparent 10px 20px); }
-    .today > * { position: relative; margin: 0; }
+    .today > * { margin: 0; }
     .today .caption { color: var(--panel-gold); opacity: .85; margin-bottom: 14px; }
     .hdate { font: 700 clamp(1.7rem, 4vw, 2.3rem) var(--serif); color: #fff; line-height: 1.15; }
     .hdate-he { font: 400 1.35rem var(--serif); color: var(--panel-gold); margin-top: 6px; text-align: left; }
     .greg { margin-top: 18px; font: 400 .85rem var(--mono); opacity: .8; }
     .greg::first-letter { text-transform: uppercase; }
 
-    .parasha { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-direction: column; gap: 14px; }
+    .parasha { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-direction: column; gap: 14px;
+      border-top: 4px solid var(--blue); }
     .parasha h2 { margin: 0; font-size: 2rem; }
     .he-name { font-size: 1.5rem; color: var(--gold-ink); margin-inline-start: .6rem; font-weight: 400; }
     dl { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 18px; margin: 0; }
@@ -218,7 +232,8 @@ import { Api, Article, CalendarData, Etape, Fete, Parasha } from '../core/api';
     .parasha .btn { align-self: flex-start; margin-top: auto; }
     .soon { margin: auto 0 0; font-size: .92rem; }
 
-    .holidays { grid-column: 1; }
+    .holidays { grid-column: 1; border-top: 4px solid var(--teal); }
+    .parasha, .holidays { box-shadow: none; }
     .holidays ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 10px; }
     .holidays li { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
     .holidays .mono { min-width: 3.4rem; }
@@ -231,12 +246,14 @@ import { Api, Article, CalendarData, Etape, Fete, Parasha } from '../core/api';
     .head a { font-size: .92rem; }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; }
     .study { margin-top: 64px; }
-    .study-head { text-align: center; margin-bottom: 26px; }
+    .study-head { margin-bottom: 26px; }
     .study-head h2 { margin: 6px 0 0; font-size: clamp(1.8rem, 4vw, 2.4rem); }
-    .study-head .sub { max-width: 52ch; margin: 12px auto 0; color: var(--ink-muted); }
+    .study-head .sub { max-width: 52ch; margin: 12px 0 0; color: var(--ink-muted); }
     .study-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
-    .study-card { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
-    .study-card .stripe-card { height: 4px; background: linear-gradient(90deg, var(--blue), var(--gold)); }
+    .study-card { display: flex; flex-direction: column; overflow: hidden; padding: 0; box-shadow: none; }
+    .study-card .stripe-card { height: 4px; background: var(--gold); }
+    .study-card:nth-of-type(2) .stripe-card { background: var(--terracotta); }
+    .study-card:nth-of-type(2) .tally strong { color: var(--terracotta); }
     .study-body { padding: 22px 22px 24px; display: flex; flex-direction: column; gap: 16px; flex: 1; }
     .study-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
     .study-top h3 { margin: 2px 0 0; font-size: 1.7rem; }
@@ -271,6 +288,14 @@ export class Home {
   /** Les résumés les plus récemment rédigés ou retravaillés. */
   protected readonly latestParashot = computed(() => this.recent(this.parashot()));
   protected readonly latestFetes = computed(() => this.recent(this.fetes()));
+  /** Remplissage de la barre de progression : les étapes terminées, plus une demi-étape si une est en cours. */
+  protected readonly timelineProgress = computed(() => {
+    const list = this.etapes();
+    if (!list.length) return 0;
+    const doneCount = list.filter((e) => e.statut === 'TERMINEE').length;
+    const hasCurrent = list.some((e) => e.statut === 'EN_COURS');
+    return Math.round(((doneCount + (hasCurrent ? 0.5 : 0)) / list.length) * 100);
+  });
 
   private recent<T extends { updatedAt: string }>(items: T[]): T[] {
     return [...items].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 5);
