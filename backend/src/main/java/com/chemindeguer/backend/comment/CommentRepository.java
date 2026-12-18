@@ -13,4 +13,13 @@ public interface CommentRepository extends JpaRepository<Comment, Long> {
 
     @Query("SELECT c FROM Comment c JOIN FETCH c.article ORDER BY c.createdAt DESC")
     List<Comment> findAllWithArticle();
+
+    /** Nombre de commentaires approuvés par article, en une seule requête (évite le N+1 sur les listes). */
+    @Query("SELECT c.article.id AS articleId, COUNT(c) AS total FROM Comment c WHERE c.article.id IN :articleIds AND c.statut = 'APPROVED' GROUP BY c.article.id")
+    List<ArticleCommentCount> countApprovedByArticleIds(List<Long> articleIds);
+
+    interface ArticleCommentCount {
+        Long getArticleId();
+        long getTotal();
+    }
 }
