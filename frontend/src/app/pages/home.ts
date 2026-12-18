@@ -99,6 +99,7 @@ import { Api, Article, CalendarData, Etape, Fete, Parasha } from '../core/api';
               <h3><a [routerLink]="['/articles', a.slug ?? a.id]">{{ a.title }}</a></h3>
               <p>{{ a.excerpt }}</p>
               <div>@for (t of a.tags; track t.id) { <span class="tag">#{{ t.name }}</span> }</div>
+              <span class="mono comment-count">{{ commentLabel(a.commentCount) }}</span>
             </div>
           </article>
         } @empty { <p class="muted">Aucun article pour le moment.</p> }
@@ -299,6 +300,11 @@ export class Home {
 
   private recent<T extends { updatedAt: string }>(items: T[]): T[] {
     return [...items].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, 5);
+  }
+
+  protected commentLabel(n: number): string {
+    if (n === 0) return 'Aucun commentaire';
+    return n === 1 ? '1 commentaire' : `${n} commentaires`;
   }
 
   constructor() {

@@ -59,7 +59,7 @@ import { Share } from './share';
       }
 
       <section>
-        <h2>Commentaires</h2>
+        <h2>Commentaires @if (comments().length) { <span class="count">({{ comments().length }})</span> }</h2>
         @for (c of comments(); track c.id) {
           <div class="comment"><strong>{{ c.authorName }}</strong>
             <span class="mono"> · {{ c.createdAt | date: 'd MMMM y' : undefined : 'fr' }}</span>
@@ -92,6 +92,7 @@ import { Share } from './share';
     .byline { margin: 0 0 4px; font-size: .92rem; color: var(--ink-muted); }
     section { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--border); }
     section h2 { font-size: 1.5rem; }
+    section h2 .count { font-family: var(--mono); font-size: 1rem; font-weight: 400; color: var(--ink-muted); }
     .rel { margin: .4rem 0; font: 600 1.05rem var(--serif); }
     .serie { margin: 1.5rem 0; padding: 14px 18px; border-left: 3px solid var(--gold); background: var(--panel-soft, var(--panel)); border-radius: 6px; }
     .serie-title { margin: 0 0 6px; font-size: .85rem; font-weight: 600; color: var(--ink-muted); }

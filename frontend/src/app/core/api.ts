@@ -21,6 +21,7 @@ export interface Article {
   ordreSerie: number | null;
   tags: TagRef[];
   commentsOpen: boolean;
+  commentCount: number;
 }
 
 export interface ArticleInput { title: string; slug: string; description: string; content: string; statut: Statut; publishedAt: string | null; confirmRedate: boolean; serie: string; ordreSerie: number | null; tagIds: number[]; commentsOpen: boolean; }
