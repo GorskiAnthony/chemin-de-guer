@@ -1,5 +1,6 @@
 package com.chemindeguer.backend.article;
 
+import com.chemindeguer.backend.comment.CommentRepository;
 import com.chemindeguer.backend.common.Publication;
 import com.chemindeguer.backend.common.Slugs;
 import com.chemindeguer.backend.settings.SettingsService;
@@ -12,8 +13,10 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 public class ArticleService {
@@ -21,13 +24,15 @@ public class ArticleService {
     private final ArticleRepository articleRepository;
     private final TagRepository tagRepository;
     private final UserRepository userRepository;
+    private final CommentRepository commentRepository;
     private final SettingsService settings;
 
     public ArticleService(ArticleRepository articleRepository, TagRepository tagRepository, UserRepository userRepository,
-                          SettingsService settings) {
+                          CommentRepository commentRepository, SettingsService settings) {
         this.articleRepository = articleRepository;
         this.tagRepository = tagRepository;
         this.userRepository = userRepository;
+        this.commentRepository = commentRepository;
         this.settings = settings;
     }
 
@@ -99,7 +104,9 @@ public class ArticleService {
                 ? articleRepository.findPublishedById(Long.parseLong(key))
                 : articleRepository.findPublishedBySlug(key);
         boolean globalOpen = settings.commentsEnabled();
-        return found.map(a -> ArticleResponse.from(a).publicView().withCommentsOpen(a.commentsAllowed() && globalOpen))
+        return found.map(a -> ArticleResponse.from(a).publicView().withCommentsOpen(a.commentsAllowed() && globalOpen)
+                        .withCommentCount(commentRepository.countApprovedByArticleIds(List.of(a.getId())).stream()
+                                .findFirst().map(CommentRepository.ArticleCommentCount::getTotal).orElse(0L)))
                 .orElseThrow(() -> new NoSuchElementException("Article non trouvé"));
     }
 
@@ -132,7 +139,7 @@ public class ArticleService {
         List<Article> found = (tagSlug == null || tagSlug.isBlank())
                 ? articleRepository.searchPublished(like)
                 : articleRepository.searchPublishedByTag(tagSlug, like);
-        return found.stream().map(a -> ArticleResponse.from(a).summary()).toList();
+        return withCommentCounts(found);
     }
 
     /** Articles publiés liés : même tag, hors article courant (issue #29). */
@@ -142,12 +149,12 @@ public class ArticleService {
                 .orElseThrow(() -> new NoSuchElementException("Article non trouvé"));
         Set<Long> seen = new HashSet<>();
         seen.add(id);
-        return current.getTags().stream()
+        List<Article> found = current.getTags().stream()
                 .flatMap(t -> articleRepository.searchPublishedByTag(t.getSlug(), "%").stream())
                 .filter(a -> seen.add(a.getId()))
                 .limit(3)
-                .map(a -> ArticleResponse.from(a).summary())
                 .toList();
+        return withCommentCounts(found);
     }
 
     /** Articles publiés de la même série, dans l'ordre de lecture (issue #25). */
@@ -158,8 +165,18 @@ public class ArticleService {
         if (current.getSerie() == null) {
             return List.of();
         }
-        return articleRepository.findPublishedBySerie(current.getSerie()).stream()
-                .map(a -> ArticleResponse.from(a).summary())
+        return withCommentCounts(articleRepository.findPublishedBySerie(current.getSerie()));
+    }
+
+    /** Construit les réponses résumées avec leur nombre de commentaires, en une seule requête groupée. */
+    private List<ArticleResponse> withCommentCounts(List<Article> articles) {
+        if (articles.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, Long> counts = commentRepository.countApprovedByArticleIds(articles.stream().map(Article::getId).toList())
+                .stream().collect(Collectors.toMap(CommentRepository.ArticleCommentCount::getArticleId, CommentRepository.ArticleCommentCount::getTotal));
+        return articles.stream()
+                .map(a -> ArticleResponse.from(a).summary().withCommentCount(counts.getOrDefault(a.getId(), 0L)))
                 .toList();
     }
 

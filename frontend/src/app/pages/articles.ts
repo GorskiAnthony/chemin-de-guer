@@ -36,6 +36,7 @@ import { Seo } from '../core/seo';
             <h3><a [routerLink]="['/articles', a.slug ?? a.id]">{{ a.title }}</a></h3>
             <p>{{ a.excerpt }}</p>
             <div>@for (t of a.tags; track t.id) { <span class="tag">#{{ t.name }}</span> }</div>
+            <span class="mono comment-count">{{ commentLabel(a.commentCount) }}</span>
           </div>
         </article>
       }
@@ -77,6 +78,11 @@ export class Articles implements OnInit {
   }
 
   protected selectTag(slug: string) { this.tag.set(slug); this.load(); }
+
+  protected commentLabel(n: number): string {
+    if (n === 0) return 'Aucun commentaire';
+    return n === 1 ? '1 commentaire' : `${n} commentaires`;
+  }
 
   protected onSearch(value: string) {
     this.query.set(value);
